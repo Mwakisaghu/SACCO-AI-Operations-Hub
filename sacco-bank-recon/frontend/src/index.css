@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* Design tokens (shadcn/ui-compatible naming). System font stack: no external
+   font hosts, so self-hosted deployments work offline. */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  --color-background: #f7f8f7;
+  --color-foreground: #17201b;
+  --color-card: #ffffff;
+  --color-muted: #eef1ef;
+  --color-muted-foreground: #5c6a62;
+  --color-border: #dde3df;
+  --color-input: #cfd7d2;
+  --color-ring: #1f7a4d;
+
+  --color-primary: #0f5132;
+  --color-primary-hover: #0b3f27;
+  --color-primary-foreground: #ffffff;
+  --color-accent: #e7f3ec;
+
+  --color-destructive: #b42318;
+  --color-warning: #b54708;
+  --color-warning-bg: #fef4e6;
+  --color-success: #067647;
+  --color-success-bg: #e8f6ee;
+  --color-info: #175cd3;
+  --color-info-bg: #eaf1fd;
+
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+}
+
+html, body, #root { height: 100%; }
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Financial figures: tabular numerals so columns align. */
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
