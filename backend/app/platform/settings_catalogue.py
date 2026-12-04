@@ -1,0 +1,17 @@
+"""Setting definitions: platform settings plus every registered agent's settings."""
+
+from app.agents.base import SettingDef
+
+PLATFORM_SETTINGS: dict[str, SettingDef] = {
+    "retention.source_files_days": SettingDef(
+        2555, "Retention for uploaded source files in days (default ~7 years)", "int", 30, 36500),
+}
+
+
+def all_setting_defs() -> dict[str, SettingDef]:
+    from app.agents.registry import all_agents
+
+    defs = dict(PLATFORM_SETTINGS)
+    for agent in all_agents():
+        defs.update(agent.settings)
+    return defs
