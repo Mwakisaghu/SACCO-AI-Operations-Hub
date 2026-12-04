@@ -4,63 +4,63 @@ _Last updated: 2026-12-04_
 
 ## Completed phases
 - **Phase 1 — Project Foundation** ✅ (v0.1.0)
-- **Platform restructure: Operations Hub** ✅ (v0.2.0): platform/agent split, agent registry, Operations Centre
+- **Platform restructure: Operations Hub** ✅ (v0.2.0)
 - **Phase 2 — Import Foundation** ✅ (v0.2.0)
+- **Phase 3 — Bank Statement Support** ✅ (v0.3.0), with **unverified** bank profiles (see Known limitations)
 
 ## Current phase
-- **Phase 3 — Bank Statement Support** (next): PDF/OCR/MT940/CAMT/OFX/XML readers and NCBA, KCB, Co-op and Equity profiles
+- **Phase 4 — Reconciliation Engine** (next): operation runs + job runner, deterministic matching rules, scoring, group matching, exception classification, prior-period carry-forward
+
+## Product decisions recorded (2026-12-04)
+| Decision | Outcome |
+|---|---|
+| Bank statement samples | Not available. Profiles built from published standards and the specification, marked **unverified**, no invented layouts |
+| Business Central export layout | Not available. Designed from Microsoft Learn documentation; flexible alias mapping and saved profiles |
+| OCR | **Local Tesseract** is the default provider |
+| Second agent | **Loan Repayment Reconciliation**, after Bank Reconciliation Release 1 |
 
 ## Implemented features
 | Area | Status |
 |---|---|
-| Auth, sessions, RBAC, tenancy, organisations, users, audit, health | Done, tested (Phase 1) |
-| Platform/agent architecture: `app/platform`, `app/agents/bank_reconciliation`, manifests, registry | Done, tested |
-| Agent-namespaced permissions and settings; per-organisation agent enablement; Operations Centre API + UI | Done, tested |
-| Storage abstraction (local), upload safety (magic bytes, extension agreement, size limit, macro and zip-bomb rejection) | Done, tested |
-| Readers: CSV/TXT (encoding + delimiter detection), XLSX, XLS; header detection; preamble capture | Done, tested |
-| Decimal amount parsing (separators, brackets, trailing minus, CR/DR, currency prefixes, comma decimals) and date parsing | Done, tested |
-| Standard transaction model: `bank_transactions`, `cashbook_transactions` (source file, row, original + normalised values, signed amount) | Done, tested |
-| Cashbook import (debit/credit, signed, or indicator layouts; GL account filtering) with Excel and CSV templates | Done, tested |
-| Mapping Studio: suggestions, header fingerprints, versioned reusable profiles, auto-apply, retire/restore | Done, tested |
-| Validation engine and report: required fields, dates, amounts, direction, incomplete and duplicate rows, formula text, currency, period, references, account number, duplicate file, overlap, opening/running/closing balances | Done, tested |
-| Rejected and skipped rows preserved with reasons; original file downloadable byte-for-byte | Done, tested |
-| Frontend: hub shell, Operations Centre, Import Centre, import review (mapping, report, row explorer), Mapping Studio, agent admin, grouped settings | Done, tested |
-| Docker images + Compose | Written and statically validated; **image build not yet run** (no Docker daemon here) |
-
-Reconciliations, Exception Centre, Reports and AI Assistant under Bank Reconciliation show a labelled "Planned for Phase N" page with no actions.
+| Auth, RBAC, tenancy, organisations, users, audit, settings, health | Done, tested |
+| Platform/agent architecture, agent registry, Operations Centre | Done, tested |
+| Ingestion: storage, upload safety, CSV/TXT/XLSX/XLS, mapping, Mapping Studio, validation, row preservation | Done, tested |
+| **Format detection** by content for every supported format | Done, tested |
+| **MT940** parser (envelope, multi-message continuity, RC/RD reversals, `?NN` field 86) | Done, tested (synthetic) |
+| **camt.053** parser (OPBD/PRCD/CLBD, booked entries only, pending reported) | Done, tested (synthetic) |
+| **OFX/QFX** (SGML + XML) | Done, tested (synthetic) |
+| **Record-based XML** (generic) and **fixed-width TXT** | Done, tested (synthetic) |
+| **PDF text** layout engine (column positions, wrapped narration, repeated headings, not-imported lines kept) | Done, tested (synthetic) |
+| **Scanned PDF OCR** with local Tesseract (noise cleaning, confidence, review flags) | Done, tested (synthetic scan) |
+| **Extraction verified** rule: PDF/OCR accepted only when the balance proofs pass | Done, tested |
+| **Bank profiles** NCBA/KCB/Co-op/Equity (unverified) + generic; detection, override, Bank Profiles page | Done, tested |
+| **Business Central** cashbook: bank ledger and G/L exports, alternative account codes, reversals, trailing decimals | Done, tested (synthetic) |
+| Frontend: statement source panel, profile selector, Bank Profiles page, GL alternative codes | Done, tested |
 
 ## Test status
 | Suite | Result |
 |---|---|
-| Backend pytest (PostgreSQL 16, migrations 0001→0002 applied fresh) | **151 passed** |
-| Frontend Vitest | **28 passed** |
-| `tsc` typecheck + `vite build` | Passing |
-| Browser walkthrough: accountant uploads, maps, validates and accepts a statement and a cashbook; duplicate re-upload blocked; Mapping Studio; dashboard | Passing, no console errors |
-| Migration 0002 on a database with Phase 1 data (upgrade, downgrade, upgrade) | Passing |
+| Backend pytest (PostgreSQL 16, migrations 0001→0003 applied fresh) | **187 passed** |
+| Frontend Vitest | **30 passed** |
+| `tsc` + `vite build` | Passing |
+| Browser walkthrough: Bank Profiles page; scanned PDF → OCR → mapping → validated; MT940 validated without mapping and accepted | Passing, no console errors |
+| Migration 0003 upgrade/downgrade/upgrade | Passing |
 
-Specification scenarios now covered: invalid opening balance, invalid statement period, incorrect debit/credit direction, invalid file formats, malformed files, duplicate source rows, organisation data isolation, unauthorised access (role catalogue: only Finance Supervisors hold `bank_reconciliation.approve`; the endpoint test follows in Phase 5). The matching, calculation, AI and PDF scenarios belong to Phases 3–6.
+Specification scenarios now also covered: **uncertain PDF extraction**, invalid and malformed files in every new format, XML entity attacks, bank and account mismatch, OCR provider disabled.
 
-### Bugs found and fixed during Phase 2
-- Creating a bank account without an opening balance failed (integer default rejected). Fixed with a regression test.
-- The upload form pre-selected the first account, so a statement could be filed against the wrong account with only a warning. There is now no default account, and a header showing a different account number is a blocking error.
-- The dashboard showed stale statement data after accepting an import. Fixed with cache invalidation.
+## Known limitations
+1. **All four Kenyan bank profiles are unverified.** No real samples, and no web research (web search is not enabled for the account). They contain no bank-specific column layouts. The first file of each layout is mapped manually and then reused. BIC codes are unconfirmed. See docs/BANK_PROFILES.md §6.
+2. **Business Central** mapping is based on Microsoft's documentation, not a customer export. Customised pages may need a one-time mapping.
+3. OCR is tested on synthetic scans only. Real scan quality will vary; uncertain results are blocked by the balance checks.
+4. Docker images not yet built in this environment (no Docker daemon). The Dockerfile now installs Tesseract.
+5. SMTP email, S3 storage and the retention purge job are still pending (Phase 8).
+6. No partial acceptance of imports with rejected rows (deliberate).
 
-## Known issues
-1. **Docker images not built in this environment.** Run `docker compose up --build` on a Docker host (release checklist).
-2. **Password-reset email** uses the console notifier. SMTP is needed before go-live.
-3. **S3-compatible storage** not yet implemented. Use a persistent volume for `STORAGE_PATH`.
-4. **No partial acceptance:** one rejected row blocks the whole import (deliberate, D-025). Users fix the file or mapping and validate again.
-5. **Retention purge job** not yet implemented. `retention_until` is recorded on every upload.
-6. Frontend bundle is 595 kB minified (181 kB gzipped). Route-level code splitting is planned for Phase 5.
-7. Files with formulas but no cached values read as empty cells (formulas are never evaluated by design). Required-field checks catch this.
+## Inputs that would improve accuracy (when available)
+- Anonymised statements from NCBA, KCB, Co-op and Equity (any format) to verify and version the profiles.
+- One Business Central bank ledger export (columns only) to confirm the mapping.
 
-## Inputs needed from you
-- **Representative bank statement samples** (anonymised or synthetic copies of the real layouts) for NCBA, KCB, Co-operative Bank and Equity, in each format you receive. Without them, Phase 3 profiles will be marked *unverified*.
-- A **Business Central bank ledger export layout** (columns only) to confirm the cashbook template and aliases.
-- **OCR choice:** local Tesseract (default, data stays on site) or a cloud OCR service.
-- **Second agent:** confirm the order of future agents (Loan Repayment Reconciliation is proposed as the second).
-
-## Next implementation steps
-1. Phase 3: platform readers for PDF text (pdfplumber/PyMuPDF), OCR provider interface, MT940, CAMT.053, OFX/QFX and XML, all producing the same RawTable/row model.
-2. `bank_profiles` with versioned NCBA, KCB, Co-op and Equity profiles, synthetic fixtures and a documented validation status.
-3. Profile auto-detection with confidence. Uncertain extraction goes to the Mapping Studio.
+## Next implementation steps (Phase 4)
+1. Platform `operation_runs` (immutable completed runs, configuration snapshot) and a PostgreSQL-backed job runner with progress.
+2. Bank Reconciliation `reconciliations` + matching engine (pure Python, Decimal): exact reference + amount → amount + date tolerance → amount + description similarity (suggested only) → reference similarity → split and consolidated groups.
+3. Match evidence, one-allocation guarantee, reversal with audit reason; exception classification and prior-period carry-forward.

@@ -1,0 +1,9 @@
+KCB BANK - STATEMENT EXPORT (SAMPLE DATA)
+ACCOUNT NUMBER 1100000002
+
+Trans Date  Reference   Narration                              Debit        Credit         Balance
+03/10/2026  MPS7AB12C   Paybill collections member deposits                   86,400.00      566,900.50
+08/10/2026  CHQ000771   Cheque 000771 stationery           12,750.00                    554,150.50
+15/10/2026  RTGS55102   RTGS transfer to NCBA operations    150,000.00                    404,150.50
+21/10/2026  MPS7AC90D   Paybill collections loan repayments                   64,320.00      468,470.50
+31/10/2026  CHG3110     Monthly account maintenance fee        500.00                    467,970.50

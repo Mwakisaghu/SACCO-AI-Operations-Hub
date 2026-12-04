@@ -48,6 +48,7 @@ export interface CashbookAccount {
   name: string;
   currency: string;
   source_system: string | null;
+  external_codes: string[];
 }
 
 export type BankCode = "NCBA" | "KCB" | "COOP" | "EQUITY" | "OTHER";
@@ -185,6 +186,8 @@ export interface ImportBatch {
   error_count: number | null;
   warning_count: number | null;
   profile_id: string | null;
+  bank_profile: { code: string; version: number; name: string; bank_code: string; validation_status: string; formats: string[] } | null;
+  statement: StatementInfo | null;
   created_at: string; created_by: string | null;
   accepted_at: string | null; accepted_by: string | null;
   discarded_at: string | null; discarded_by: string | null; discard_reason: string | null;
@@ -219,4 +222,21 @@ export interface StatementRecord {
   id: string; kind: ImportKind; bank_account_id: string; import_batch_id: string; period_start: string; period_end: string;
   currency: string; opening_balance: Money | null; closing_balance: Money | null; total_debits: Money; total_credits: Money;
   transaction_count: number;
+}
+
+export interface StatementInfo {
+  source_format: string; account: string | null; currency: string | null;
+  opening_balance: Money | null; closing_balance: Money | null; period_start: string | null; period_end: string | null;
+  statement_reference: string | null; bank_identifier: string | null; warnings: string[];
+  extraction: {
+    method?: string; confidence?: "high" | "medium" | "low"; pages?: number; ocr_pages?: number[]; ocr_provider?: string | null;
+    ocr_mean_confidence?: number; ocr_review_rows?: number[]; ignored_lines?: { page: number; text: string }[]; note?: string;
+    messages?: number; header_matches?: number;
+  };
+}
+
+export interface BankProfile {
+  id: string; code: string; bank_code: string; name: string; version: number;
+  validation_status: "unverified" | "verified" | "generic"; formats: string[]; name_patterns: string[]; bic_codes: string[];
+  notes: string; verified_on: string | null; verified_with: string | null;
 }

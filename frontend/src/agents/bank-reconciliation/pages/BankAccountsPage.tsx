@@ -19,6 +19,10 @@ const BANKS: { code: string; name: string }[] = [
   { code: "COOP", name: "Co-operative Bank" }, { code: "EQUITY", name: "Equity Bank" }, { code: "OTHER", name: "Other" },
 ];
 
+function splitCodes(s: string) {
+  return s.split(",").map((x) => x.trim()).filter(Boolean);
+}
+
 export const bankAccountSchema = z.object({
   bank_code: z.enum(["NCBA", "KCB", "COOP", "EQUITY", "OTHER"]),
   bank_name: z.string().trim().min(2, "Required"),
@@ -118,15 +122,16 @@ function CashbookAccountForm({ onDone }: { onDone: () => void }) {
   const schema = z.object({
     gl_account_no: z.string().trim().min(1, "Required"), name: z.string().trim().min(1, "Required"),
     currency: z.string().regex(/^[A-Z]{3}$/, "3-letter ISO code"), source_system: z.string().optional(),
+    external_codes: z.string().max(400),
   });
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema), defaultValues: { currency: "KES", source_system: "Business Central" },
+    resolver: zodResolver(schema), defaultValues: { currency: "KES", source_system: "Business Central", external_codes: "" },
   });
   return (
     <form noValidate className="space-y-4" onSubmit={handleSubmit(async (v) => {
       setError(null);
-      try { await api.post(`${BR_API}/cashbook-accounts`, v); await qc.invalidateQueries({ queryKey: ["cashbook-accounts"] }); onDone(); }
+      try { await api.post(`${BR_API}/cashbook-accounts`, { ...v, external_codes: splitCodes(v.external_codes) }); await qc.invalidateQueries({ queryKey: ["cashbook-accounts"] }); onDone(); }
       catch (e) { setError(e instanceof ApiError ? e.message : "Save failed"); }
     })}>
       {error && <Alert tone="danger">{error}</Alert>}
@@ -138,6 +143,10 @@ function CashbookAccountForm({ onDone }: { onDone: () => void }) {
       </div>
       <Field label="Name" htmlFor="cbname" error={errors.name?.message}><Input id="cbname" {...register("name")} /></Field>
       <Field label="Source system" htmlFor="cbsrc"><Input id="cbsrc" {...register("source_system")} /></Field>
+      <Field label="Other codes for this account in exports" htmlFor="cbcodes"
+        hint="Comma-separated. Business Central bank ledger exports show the bank account code (e.g. NCBA-OPS), not the G/L number.">
+        <Input id="cbcodes" placeholder="e.g. NCBA-OPS" {...register("external_codes")} />
+      </Field>
       <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onDone}>Cancel</Button><Button type="submit" loading={isSubmitting}>Add GL account</Button></div>
     </form>
   );
@@ -210,8 +219,18 @@ export function BankAccountsPage() {
           <Can perm={BR.ACCOUNTS_MANAGE}><Button variant="outline" size="sm" onClick={() => setAddingGl(true)}><Plus />Add GL account</Button></Can>
         </div>
         {cashbooks.isLoading ? <Spinner /> : !cashbooks.data?.length ? <p className="px-5 py-6 text-sm text-muted-foreground">No GL accounts recorded.</p> : (
-          <Table><THead><tr><TH>GL account</TH><TH>Name</TH><TH>Currency</TH><TH>Source system</TH></tr></THead>
-            <TBody>{cashbooks.data.map((c) => <TR key={c.id}><TD className="num">{c.gl_account_no}</TD><TD>{c.name}</TD><TD>{c.currency}</TD><TD>{c.source_system ?? "—"}</TD></TR>)}</TBody>
+          <Table><THead><tr><TH>GL account</TH><TH>Name</TH><TH>Currency</TH><TH>Source system</TH><TH>Other codes</TH>{manage && <TH><span className="sr-only">Actions</span></TH>}</tr></THead>
+            <TBody>{cashbooks.data.map((c) => (
+              <TR key={c.id}><TD className="num">{c.gl_account_no}</TD><TD>{c.name}</TD><TD>{c.currency}</TD><TD>{c.source_system ?? "—"}</TD>
+                <TD className="text-sm">{c.external_codes.length ? c.external_codes.join(", ") : "—"}</TD>
+                {manage && <TD className="text-right"><Button variant="ghost" size="sm" onClick={async () => {
+                  const v = window.prompt(`Other codes for GL ${c.gl_account_no} (comma-separated)`, c.external_codes.join(", "));
+                  if (v === null) return;
+                  await api.patch(`${BR_API}/cashbook-accounts/${c.id}`, { external_codes: splitCodes(v) });
+                  await qc.invalidateQueries({ queryKey: ["cashbook-accounts"] });
+                }}>Edit codes</Button></TD>}
+              </TR>
+            ))}</TBody>
           </Table>
         )}
       </Card>

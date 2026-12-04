@@ -33,3 +33,16 @@
 | D-029 | A statement header that names a different account number is an error; a missing account number is a warning | Found in browser testing: the wrong account could be selected silently |
 | D-030 | Macro-enabled workbooks (`.xlsm`, `.xlsb`, embedded `vbaProject.bin`, legacy XLS with VBA) are rejected; formulas are never evaluated (cached values only) | Spreadsheet security requirement |
 | D-031 | `operation_runs`, job runner, deliverables framework and AI provider are deferred to the phases that first need them | Avoid over-engineering; designed against real use |
+| D-032 | Bank profiles for NCBA, KCB, Co-op and Equity are `unverified` and define no bank-specific column layouts | No samples; web research unavailable. Engineering rule: never invent layouts or claim untested support |
+| D-033 | Bank detection uses only the statement header and structured identifiers (BIC), not transaction narratives | Narratives often name other banks ("transfer to NCBA"); found in browser testing |
+| D-034 | A BIC mismatch with the account's bank is an error; a bank-name mismatch is a warning | A BIC is a strong structured signal; header text is weaker |
+| D-035 | PDF/OCR imports must be proven by the running balance and the closing balance (`Extraction verified`); otherwise blocked | "Never silently accept an incomplete or incorrectly extracted statement"; covers "uncertain PDF extraction" |
+| D-036 | OCR default is local Tesseract (`OCR_PROVIDER=tesseract`) behind a provider interface | Product owner decision; data stays on site; a cloud provider can be added later |
+| D-037 | OCR rows with any word below 75% confidence are flagged for review (warning) | Balance proofs verify amounts, not references or descriptions |
+| D-038 | PDF pages are rendered for OCR with pypdfium2 (Apache/BSD); PyMuPDF (AGPL-3.0) is a test-only dependency | Avoid AGPL obligations in a hosted SaaS |
+| D-039 | Structured formats (MT940, camt.053, OFX) are validated without manual mapping; other formats use the Mapping Studio | Fixed fields; less user effort |
+| D-040 | XML is parsed with defusedxml; DTDs and entities are refused | XXE / entity-expansion protection |
+| D-041 | Text lines outside the PDF transaction table are not imported but are listed (page and text) in the extraction details | Nothing disappears silently; footers and disclaimers are not transactions |
+| D-042 | Cashbook GL accounts carry alternative codes (e.g. the Business Central bank account code) used for account filtering | Business Central bank ledger exports show the bank account code, not the G/L number |
+| D-043 | Single-column Business Central amounts default to positive = debit; trailing decimal symbols are accepted | Business Central conventions documented on Microsoft Learn |
+| D-044 | Loan Repayment Reconciliation is the confirmed second agent, built after Bank Reconciliation Release 1 | Product owner decision (2026-12-04) |

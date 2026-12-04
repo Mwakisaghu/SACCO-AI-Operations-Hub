@@ -109,10 +109,13 @@ def test_detects_valid_formats():
 
 @pytest.mark.parametrize("name,data,msg", [
     ("s.xlsm", b"PK\x03\x04", "Macro"),
-    ("s.pdf", b"%PDF-1.7", "Unsupported"),
+    ("s.docx", b"PK\x03\x04", "Unsupported"),
+    ("s.xml", b"a,b\n1,2", "not XML"),
+    ("s.sta", b"a,b\n1,2", "MT940"),
+    ("s.pdf", b"not a pdf", "not a valid PDF"),
     ("s.csv", b"%PDF-1.7 binary", "PDF"),
     ("s.csv", b"PK\x03\x04rest", "Excel workbook but the name"),
-    ("s.xlsx", b"a,b\n1,2", "not a valid Excel"),
+    ("s.xlsx", b"a,b\n1,2", "not a valid XLSX"),
     ("s.csv", b"\x00\x01\x02binary", "binary"),
     ("s.csv", b"", "empty"),
     ("s.exe", b"MZ", "Unsupported"),

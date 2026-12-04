@@ -9,7 +9,7 @@ _EXCEL_EPOCH = date(1899, 12, 30)  # Excel 1900 date system (accounts for the 19
 
 _CURRENCY_TOKENS = re.compile(r"\b(KES|KSH|KSHS|USD|EUR|GBP|UGX|TZS|RWF)\b\.?|[$€£]", re.IGNORECASE)
 _INDICATOR = re.compile(r"(?<=[\d\s)])\s*(CR|DR|C|D)\.?\s*$", re.IGNORECASE)
-_NUMBER = re.compile(r"^\d+(\.\d+)?$")
+_NUMBER = re.compile(r"^\d+(\.\d*)?$")  # "10." allowed: Business Central exports whole numbers with a trailing decimal symbol
 
 
 class ParseError(ValueError):
@@ -145,7 +145,9 @@ def is_ambiguous_day_month(raw: str) -> bool:
 
 
 def normalise_header(h: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", (h or "").lower()).strip()
+    # Split camelCase / PascalCase (common in XML exports: TransactionDate -> transaction date).
+    h = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", h or "")
+    return re.sub(r"[^a-z0-9]+", " ", h.lower()).strip()
 
 
 def clean_text(value) -> str | None:

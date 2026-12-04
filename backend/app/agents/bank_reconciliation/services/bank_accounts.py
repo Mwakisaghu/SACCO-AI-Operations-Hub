@@ -31,11 +31,22 @@ class BankAccountService:
     def list_cashbooks(self):
         return self.cashbooks.list(self.cashbooks.query().order_by(CashbookAccount.gl_account_no), limit=1000)
 
+    @staticmethod
+    def _codes(codes: list[str] | None) -> list[str]:
+        out = []
+        for c in codes or []:
+            c = c.strip()
+            if c and c not in out:
+                if len(c) > 50:
+                    raise ValidationFailed("Account codes must be at most 50 characters")
+                out.append(c)
+        return out
+
     def create_cashbook(self, *, gl_account_no: str, name: str, currency: str,
-                        source_system: str | None = None) -> CashbookAccount:
+                        source_system: str | None = None, external_codes: list[str] | None = None) -> CashbookAccount:
         _check_currency(currency)
         cb = CashbookAccount(gl_account_no=gl_account_no.strip(), name=name.strip(), currency=currency,
-                             source_system=source_system)
+                             source_system=source_system, external_codes=self._codes(external_codes))
         try:
             self.cashbooks.add(cb)
         except IntegrityError as exc:
@@ -45,6 +56,19 @@ class BankAccountService:
                           entity_type="cashbook_account", entity_id=cb.id,
                           details={"gl_account_no": cb.gl_account_no, "currency": currency})
         self.db.commit()
+        return cb
+
+    def update_cashbook(self, cashbook_id: uuid.UUID, changes: dict) -> CashbookAccount:
+        cb = self.cashbooks.get(cashbook_id)
+        before = {k: getattr(cb, k) for k in changes}
+        if "external_codes" in changes:
+            changes["external_codes"] = self._codes(changes["external_codes"])
+        for k, v in changes.items():
+            setattr(cb, k, v)
+        self.audit.record("cashbook_account.updated", actor=self.ctx.actor, organisation_id=self.ctx.organisation_id,
+                          entity_type="cashbook_account", entity_id=cb.id, details={"before": before, "after": changes})
+        self.db.commit()
+        self.db.refresh(cb)
         return cb
 
     # --- bank accounts ---------------------------------------------------------

@@ -2,6 +2,25 @@
 
 All notable changes are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: SemVer.
 
+## [0.3.0] — 2026-12-04 — Phase 3: Bank statement formats
+
+### Added
+- Content-based detection and readers for **MT940** (envelope, multi-message continuity, reversals, structured field 86), **ISO 20022 camt.053**, **OFX/QFX** (SGML and XML), **record-based XML**, **fixed-width TXT**, **PDF with selectable text** (layout engine) and **scanned PDF via local Tesseract OCR** (pluggable provider; pypdfium2 rendering).
+- Structured statements are validated without manual mapping; statement metadata (account, currency, file balances, period, BIC, extraction method and confidence) is shown on the import and stored on accepted statements.
+- **Bank profiles** (versioned, `bank_profiles` table): NCBA, KCB, Co-operative Bank and Equity Bank, all **unverified** and defining no invented layouts, plus a generic profile; bank detection from the header and BIC; profile override at upload; Bank Profiles page.
+- New checks: bank identified, format expected for the bank, statement currency, account in file, statement file notes, **Extraction verified** (PDF/OCR must be proven by the balances), OCR text confidence.
+- **Business Central** cashbook support: bank ledger and G/L entry exports (Entry No., Document Type, Bank Account No., Reversed, Source Code), trailing-decimal amounts, reversed entries flagged, alternative account codes on cashbook GL accounts (`external_codes`, editable).
+- Synthetic sample statements in every new format (`samples/statements/`) and a Business Central ledger sample.
+- Docs: BANK_PROFILES, BUSINESS_CENTRAL_CASHBOOK, Loan Repayment Reconciliation agent scope; decisions D-032 to D-044.
+- Migration `0003`; Tesseract in the backend Docker image; OCR settings in `.env.example`.
+
+### Changed
+- Headers in camelCase (e.g. `TransactionDate`) map automatically.
+- Roadmap: Loan Repayment Reconciliation confirmed as the second agent.
+
+### Fixed
+- Bank detection could be confused by other banks named in transaction narratives (now header and BIC only).
+
 ## [0.2.0] — 2026-12-04 — SACCO AI Operations Hub restructure + Phase 2: Import foundation
 
 ### Changed

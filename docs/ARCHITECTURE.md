@@ -135,6 +135,14 @@ accept ─► schema.commit (agent writes its business tables) — only when not
 
 Every source row is stored in `import_rows` with raw text, normalised values and issues, including rejected and skipped rows. A file is never silently accepted when it is incomplete or misread.
 
+### Statement readers (Phase 3)
+
+All readers return the same `RawTable` (rows + headers + statement metadata), so mapping, validation and the balance proofs are shared by every format:
+
+`files.detect_file` (content-based) → `readers.read_table` → { CSV/TXT incl. fixed-width · XLSX · XLS · MT940 · camt.053 · OFX/QFX · record XML · PDF text → layout engine · scanned PDF → OCR provider (Tesseract) → layout engine }
+
+Statement metadata (account, currency, opening and closing balances, period, BIC, extraction method and confidence, notes) is stored on the batch and used by the agent's checks. Bank profiles live in the agent (`bank_profiles.py`, `bank_profiles` table). See [BANK_PROFILES.md](BANK_PROFILES.md) and [BUSINESS_CENTRAL_CASHBOOK.md](BUSINESS_CENTRAL_CASHBOOK.md).
+
 ### Bank Reconciliation direction convention
 
 `signed_amount` uses **+ = money into the bank, − = money out** on both sides:
@@ -178,8 +186,8 @@ Conventions: UUID keys, timestamps, soft delete on master data, `NUMERIC(20,2)` 
 
 | # | Risk | Mitigation |
 |---|---|---|
-| R1 | No real NCBA/KCB/Co-op/Equity statement samples | Generic mapping works today. Phase 3 profiles are marked *unverified* until tested on legitimately obtained, anonymised samples (**input needed**) |
-| R2 | PDF and OCR extraction errors | Deterministic extraction plus running-balance and closing-balance proofs (already built), confidence scores and user confirmation |
+| R1 | No real NCBA/KCB/Co-op/Equity statement samples; no web research | Profiles are *unverified* and define no layouts. Every import must pass the balance proofs. Verification procedure in BANK_PROFILES.md §5 |
+| R2 | PDF and OCR extraction errors | Layout engine plus mandatory balance proofs (`Extraction verified`), confidence scores, OCR low-confidence row flags |
 | R3 | Agents drifting into each other | Dependency rules (§3), namespaced permissions and settings checked by `AgentManifest.validate()`, and tests |
 | R4 | Over-building the platform | §6 lists what is deliberately deferred and the trigger for building each item |
 | R5 | Large files (100k+ rows) | Batch inserts now; background job runner in Phase 4 |

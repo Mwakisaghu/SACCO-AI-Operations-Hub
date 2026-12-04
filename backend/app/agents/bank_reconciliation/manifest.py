@@ -5,6 +5,7 @@ from decimal import Decimal
 from app.agents.bank_reconciliation import permissions as perms
 from app.agents.bank_reconciliation.api import router
 from app.agents.bank_reconciliation.ingestion import register as register_ingestion
+from app.agents.bank_reconciliation.services.profiles import sync_bank_profiles
 from app.agents.base import AgentManifest, SettingDef
 
 NS = "bank_reconciliation"
@@ -16,7 +17,7 @@ MANIFEST = AgentManifest(
     summary="Match bank statements to the cashbook, investigate exceptions and produce the bank "
             "reconciliation statement with supporting schedules.",
     category="Finance",
-    version="0.2.0",
+    version="0.3.0",
     entry_permission=perms.P.VIEW,
     workflow=("Select bank account and period", "Upload statement and cashbook", "Validate", "Run matching",
               "Review exceptions", "Submit for approval", "Download reports"),
@@ -40,4 +41,5 @@ MANIFEST = AgentManifest(
     routers=(router,),
     models_module="app.agents.bank_reconciliation.models",
     register_ingestion=register_ingestion,
+    on_sync=sync_bank_profiles,
 )

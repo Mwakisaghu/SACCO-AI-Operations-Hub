@@ -2,7 +2,7 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Integer, Numeric, String, Text, text
+from sqlalchemy import Boolean, CheckConstraint, Date, UniqueConstraint, ForeignKey, Index, Integer, Numeric, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -27,6 +27,9 @@ class CashbookAccount(UUIDPk, Timestamps, SoftDelete, OrgOwned, Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     source_system: Mapped[str | None] = mapped_column(String(100))
+    # Other codes that identify this account in exports, e.g. the Business Central *bank account* code
+    # (Bank Account Ledger Entries show the bank account card code, not the G/L account number).
+    external_codes: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
 
 
 class BankAccount(UUIDPk, Timestamps, SoftDelete, OrgOwned, Base):
@@ -80,6 +83,10 @@ class BankStatement(UUIDPk, Timestamps, OrgOwned, Base):
     total_debits: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
     total_credits: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
     transaction_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    source_format: Mapped[str | None] = mapped_column(String(20))
+    bank_profile_code: Mapped[str | None] = mapped_column(String(50))
+    bank_profile_version: Mapped[int | None] = mapped_column(Integer)
+    statement_reference: Mapped[str | None] = mapped_column(String(100))
 
 
 class CashbookExtract(UUIDPk, Timestamps, OrgOwned, Base):
@@ -163,3 +170,18 @@ class CashbookTransaction(UUIDPk, Timestamps, OrgOwned, _TxnCommon, Base):
     account_no: Mapped[str | None] = mapped_column(String(50))
     source_system: Mapped[str | None] = mapped_column(String(100))
     branch_code: Mapped[str | None] = mapped_column(String(50))
+
+
+class BankProfile(UUIDPk, Timestamps, Base):
+    """Versioned bank import profile (system-defined; synced from bank_profiles.py on deployment)."""
+
+    __tablename__ = "bank_profiles"
+    __table_args__ = (UniqueConstraint("code", "version"),)
+
+    code: Mapped[str] = mapped_column(String(50), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    bank_code: Mapped[str] = mapped_column(String(20), nullable=False)
+    name: Mapped[str] = mapped_column(String(150), nullable=False)
+    validation_status: Mapped[str] = mapped_column(String(20), nullable=False)  # unverified | verified | generic
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    definition: Mapped[dict] = mapped_column(JSONB, nullable=False)

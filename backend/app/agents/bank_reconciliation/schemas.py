@@ -16,6 +16,7 @@ class CashbookAccountOut(ApiModel):
     name: str
     currency: str
     source_system: str | None
+    external_codes: list[str] = []
 
 
 class CashbookAccountCreate(BaseModel):
@@ -23,6 +24,15 @@ class CashbookAccountCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     currency: str = Field(min_length=3, max_length=3)
     source_system: str | None = Field(default=None, max_length=100)
+    external_codes: list[str] = Field(default_factory=list, max_length=10,
+                                      description="Other codes for this account in exports, e.g. the Business Central "
+                                                  "bank account code")
+
+
+class CashbookAccountUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    source_system: str | None = Field(default=None, max_length=100)
+    external_codes: list[str] | None = Field(default=None, max_length=10)
 
 
 BankCode = Literal["NCBA", "KCB", "COOP", "EQUITY", "OTHER"]

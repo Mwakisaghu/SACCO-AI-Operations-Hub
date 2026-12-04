@@ -11,6 +11,7 @@ from app.agents.bank_reconciliation.schemas import (
     BankAccountOut,
     BankAccountUpdate,
     CashbookAccountCreate,
+    CashbookAccountUpdate,
     CashbookAccountOut,
 )
 from app.platform.schemas.org import DeleteRequest
@@ -30,6 +31,19 @@ def list_cashbooks(ctx: View, db: DB):
 @router.post("/cashbook-accounts", response_model=CashbookAccountOut, status_code=status.HTTP_201_CREATED)
 def create_cashbook(body: CashbookAccountCreate, ctx: Manage, db: DB):
     return BankAccountService(db, ctx).create_cashbook(**body.model_dump())
+
+
+@router.patch("/cashbook-accounts/{cashbook_id}", response_model=CashbookAccountOut)
+def update_cashbook(cashbook_id: uuid.UUID, body: CashbookAccountUpdate, ctx: Manage, db: DB):
+    return BankAccountService(db, ctx).update_cashbook(cashbook_id, body.model_dump(exclude_unset=True))
+
+
+@router.get("/bank-profiles")
+def list_bank_profiles(ctx: View, db: DB):
+    """Versioned bank import profiles with their validation status."""
+    from app.agents.bank_reconciliation.services.profiles import current_profiles
+
+    return [{**p.definition, "id": str(p.id)} for p in current_profiles(db)]
 
 
 @router.get("/bank-accounts", response_model=list[BankAccountOut])

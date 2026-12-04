@@ -80,9 +80,18 @@ CASHBOOK_FIELDS = (
     FieldDef("description", "Description", "text", required=True, aliases=("Narration", "Details", "Particulars")),
     *_AMOUNT_FIELDS,
     FieldDef("account_no", "Account No.", "text",
-             aliases=("Account_No", "Account No", "G/L Account No", "GL Account No", "GL Account", "Account Number")),
+             aliases=("Account_No", "Account No", "G/L Account No", "GL Account No", "GL Account", "Account Number",
+                      "Bank Account No", "Bank Account No."),
+             help="G/L account number or, for Business Central bank ledger exports, the bank account code. Rows for "
+                  "other accounts are excluded (kept as skipped)."),
+    FieldDef("document_type", "Document type", "text", aliases=("Document Type", "Doc Type")),
+    FieldDef("entry_no", "Entry No.", "text", aliases=("Entry No", "Entry No.", "Entry Number"),
+             help="Unique ledger entry number from the accounting system (recommended)."),
+    FieldDef("reversed", "Reversed", "text", aliases=("Reversed",),
+             help="Business Central 'Reversed' flag; reversed entries are kept and flagged."),
+    FieldDef("source_code", "Source code", "text", aliases=("Source Code",)),
     FieldDef("currency_code", "Currency code", "text", aliases=("Currency_Code", "Currency", "Ccy")),
-    FieldDef("source_system", "Source system", "text", aliases=("Source_System", "Source", "Source Code")),
+    FieldDef("source_system", "Source system", "text", aliases=("Source_System", "Source System")),
     FieldDef("branch_code", "Branch code", "text", aliases=("Branch_Code", "Branch")),
 )
 
@@ -137,12 +146,23 @@ def _resolve(db: Session, ctx: OrgContext, data: dict, *, cashbook: bool) -> dic
         "declared_closing": None if closing is None else str(closing),
         "cashbook_account_id": str(acct.cashbook_account_id) if acct.cashbook_account_id else None,
         "gl_account_no": acct.cashbook_account.gl_account_no if acct.cashbook_account else None,
+        "gl_account_codes": ([acct.cashbook_account.gl_account_no, *(acct.cashbook_account.external_codes or [])]
+                             if acct.cashbook_account else []),
+        "bank_code": acct.bank_code,
         "account_opening_balance": str(acct.opening_balance),
     }
 
 
 def resolve_bank_context(db, ctx, data):
-    return _resolve(db, ctx, data, cashbook=False)
+    from app.agents.bank_reconciliation.services.profiles import resolve
+
+    c = _resolve(db, ctx, data, cashbook=False)
+    prof = resolve(db, data.get("bank_profile") or None, c["bank_code"])
+    c["bank_profile"] = {"code": prof.code, "version": prof.version, "name": prof.name, "bank_code": prof.bank_code,
+                         "validation_status": prof.validation_status, "formats": list(prof.formats)}
+    c["mapping_defaults"] = prof.mapping_defaults
+    c["reader_options"] = prof.reader_options
+    return c
 
 
 def resolve_cashbook_context(db, ctx, data):
@@ -179,9 +199,15 @@ def normalise_bank_row(pr: ParsedRow, ctx: dict) -> None:
 
 def normalise_cashbook_row(pr: ParsedRow, ctx: dict) -> None:
     acct_no = (pr.normalised.get("account_no") or "").strip()
-    if acct_no and ctx.get("gl_account_no") and acct_no != ctx["gl_account_no"]:
-        pr.skip_reason = f"Entry for GL account {acct_no}; this import is for GL account {ctx['gl_account_no']}"
+    codes = {c.strip().upper() for c in (ctx.get("gl_account_codes") or [ctx.get("gl_account_no")]) if c}
+    if acct_no and codes and acct_no.upper() not in codes:
+        pr.skip_reason = (f"Entry for GL account {acct_no}; this import is for GL account {ctx['gl_account_no']}"
+                          + (f" (also known as {', '.join(sorted(codes - {ctx['gl_account_no'].upper()}))})"
+                             if len(codes) > 1 else ""))
         return
+    if (pr.normalised.get("reversed") or "").strip().lower() in {"yes", "true", "1", "y"}:
+        pr.add("warning", "reversals", "Reversed entry (Business Central 'Reversed' = Yes). It is kept; it and its "
+                                       "reversing entry net to zero in the cashbook", "reversed")
     if "debit" in pr.normalised:
         # Bank GL: debit = increase in the bank asset (+), credit = decrease (-).
         pr.normalised["signed_amount"] = str(Decimal(pr.normalised["debit"]) - Decimal(pr.normalised["credit"]))
@@ -197,6 +223,7 @@ ROW_CHECKS = (
     ("currency", "Currency matches the account"),
     ("references", "References present"),
 )
+CASHBOOK_ROW_CHECKS = (("reversals", "Reversed entries identified"), *ROW_CHECKS)
 
 
 def _dup_file_check(db, ctx, batch: ImportBatch, f: UploadedFile) -> dict:
@@ -268,10 +295,18 @@ def _balance_from_skipped(rows: list[ParsedRow], table: RawTable, mapping_col: s
 _ACCT_LABEL = re.compile(r"\b(?:account|acct|a/c)\s*(?:no\.?|number|num|#)?\s*[:.\-]?\s*([0-9][0-9 \-]{5,})", re.IGNORECASE)
 
 
-def _account_check(c: dict, preamble: list[str]) -> dict:
-    """Confirm the statement belongs to the chosen account using the header text above the columns."""
+def _account_check(c: dict, preamble: list[str], meta: dict | None = None) -> dict:
+    """Confirm the statement belongs to the chosen account: structured account field first, then header text."""
     title = "Account number confirmed"
     digits = re.sub(r"\D", "", c["account_number"])
+    file_acct = (meta or {}).get("account")
+    if file_acct:
+        fd = re.sub(r"\D", "", file_acct)
+        if digits and (fd.endswith(digits) or digits.endswith(fd) and len(fd) >= 6):
+            return check("account_number", title, "passed", f"Statement account {file_acct} matches")
+        return check("account_number", title, "error",
+                     f"The statement is for account {file_acct}, but this import is for {c['bank_name']} "
+                     f"{c['account_number']}. Choose the correct bank account.")
     text = " ".join(preamble)
     labelled = [re.sub(r"\D", "", m.group(1)) for m in _ACCT_LABEL.finditer(text)]
     if digits and digits in re.sub(r"\D", "", text):
@@ -285,6 +320,85 @@ def _account_check(c: dict, preamble: list[str]) -> dict:
                  f"{c['bank_name']} {c['account_number']}.")
 
 
+def _profile_checks(c: dict, f: UploadedFile, table: RawTable, meta: dict) -> list[dict]:
+    from app.agents.bank_reconciliation import bank_profiles as bp
+
+    out = []
+    prof = c.get("bank_profile") or {}
+    status = prof.get("validation_status")
+    if status == bp.UNVERIFIED:
+        out.append(check("bank_profile", "Bank profile", "info",
+                         f"Using the {prof['name']} profile v{prof['version']}. It is UNVERIFIED: it has not yet been "
+                         "tested against real statements from this bank, so rely on the balance checks, not the "
+                         "profile, to confirm the file was read correctly."))
+    elif prof:
+        out.append(check("bank_profile", "Bank profile", "passed",
+                         f"Using the {prof['name']} profile v{prof['version']} ({status})"))
+    fmt = f.detected_format
+    if prof and fmt not in prof.get("formats", []) and prof.get("code") != "generic":
+        out.append(check("bank_format", "Format expected for this bank", "warning",
+                         f"{fmt.upper()} is not among the formats expected from {prof['name']} "
+                         f"({', '.join(x.upper() for x in prof['formats'])}). Check the file came from this bank."))
+    # Only the statement header (text above the transaction table) and structured bank identifiers are used:
+    # transaction narratives often name other banks ("transfer to NCBA").
+    text = "\n".join([*table.preamble, f.original_filename])
+    detected, kind, evidence = bp.detect(text, meta.get("bank_identifier"))
+    if detected is None:
+        out.append(check("bank_detected", "Bank identified from the file", "info",
+                         "The issuing bank could not be identified from the file" +
+                         (f" (several banks named: {evidence})" if kind == "ambiguous" else "")))
+    elif prof.get("bank_code") == "OTHER":
+        out.append(check("bank_detected", "Bank identified from the file", "info",
+                         f"The file looks like {detected.name} ({evidence}); the generic profile was used"))
+    elif detected.bank_code == prof.get("bank_code"):
+        out.append(check("bank_detected", "Bank identified from the file", "passed",
+                         f"{detected.name} identified by {evidence}"))
+    else:
+        out.append(check("bank_detected", "Bank identified from the file", "error" if kind == "bic" else "warning",
+                         f"The file appears to be from {detected.name} ({evidence}), but this import uses the "
+                         f"{prof.get('name')} profile. Check the bank account and the file."))
+    if meta.get("currency") and meta["currency"] != c["currency"]:
+        out.append(check("statement_currency", "Statement currency matches the account", "error",
+                         f"The statement currency is {meta['currency']}, but the account currency is {c['currency']}"))
+    for i, w in enumerate(meta.get("warnings") or []):
+        out.append(check(f"statement_note_{i + 1}", "Statement file note", "warning", w))
+    review = (meta.get("extraction") or {}).get("ocr_review_rows")
+    if review is not None:
+        out.append(check("ocr_review", "OCR text confidence", "warning" if review else "passed",
+                         f"{len(review)} row(s) contain characters OCR read with low confidence. Amounts are proven "
+                         "by the balance checks, but compare references and descriptions on these rows with the PDF."
+                         if review else "All OCR text was read with good confidence", review))
+    return out
+
+
+def _extraction_check(f: UploadedFile, meta: dict, checks: list[dict]) -> dict:
+    """PDF and OCR extraction is only trusted when the balance proofs succeed (uncertain extraction is never
+    accepted silently)."""
+    title = "Extraction verified"
+    ext = meta.get("extraction") or {}
+    method = ext.get("method", f.detected_format)
+    if f.detected_format not in ("pdf",):
+        return check("extraction", title, "passed", f"Read from a structured or tabular file ({method})")
+    levels = {c["check"]: c["level"] for c in checks}
+    running_ok = levels.get("running_balance") == "passed"
+    closing_ok = levels.get("closing_balance") == "passed"
+    conf = ext.get("confidence", "low")
+    detail = f"method {method}, layout confidence {conf}"
+    if ext.get("ocr_pages"):
+        detail += f", OCR pages {ext['ocr_pages']}, mean OCR confidence {ext.get('ocr_mean_confidence', '?')}%"
+    if running_ok and closing_ok:
+        return check("extraction", title, "passed",
+                     f"Every running balance and the closing balance agree with the extracted rows ({detail})")
+    if closing_ok and levels.get("running_balance") != "error":
+        return check("extraction", title, "warning",
+                     f"Totals agree with the closing balance, but there is no running balance to verify each row "
+                     f"({detail}). Review the rows against the PDF.")
+    return check("extraction", title, "error",
+                 f"The extracted rows could not be proven against the statement balances ({detail}). Map a running "
+                 "balance column and enter the opening and closing balances, or correct the mapping; uncertain "
+                 "PDF/OCR extractions are never accepted.")
+
+
 def validate_bank_batch(db: Session, ctx: OrgContext, batch: ImportBatch, f: UploadedFile, table: RawTable,
                         rows: list[ParsedRow]) -> dict:
     c = batch.context
@@ -292,7 +406,9 @@ def validate_bank_batch(db: Session, ctx: OrgContext, batch: ImportBatch, f: Upl
     checks = [_dup_file_check(db, ctx, batch, f), _overlap_check(db, ctx, BankStatement, c, "statement"),
               _ambiguity_check(rows)]
 
-    checks.append(_account_check(c, table.preamble))
+    meta = table.meta or {}
+    checks.append(_account_check(c, table.preamble, meta))
+    checks += _profile_checks(c, f, table, meta)
 
     inc = _included(rows)
     balance_col = (batch.mapping or {}).get("columns", {}).get("balance")
@@ -311,7 +427,10 @@ def validate_bank_batch(db: Session, ctx: OrgContext, batch: ImportBatch, f: Upl
         derived_open = Decimal(chrono[0].normalised["balance"]) - Decimal(chrono[0].normalised["signed_amount"])
 
     # Opening balance: every available source must agree.
-    candidates = {k: v for k, v in (("entered", declared_open), ("opening balance row", row_open),
+    file_open = Decimal(meta["opening_balance"]) if meta.get("opening_balance") else None
+    file_close = Decimal(meta["closing_balance"]) if meta.get("closing_balance") else None
+    candidates = {k: v for k, v in (("entered", declared_open), ("statement file", file_open),
+                                    ("opening balance row", row_open),
                                     ("first transaction", derived_open)) if v is not None}
     opening = next(iter(candidates.values()), None)
     disagree = len(set(candidates.values())) > 1
@@ -362,6 +481,10 @@ def validate_bank_batch(db: Session, ctx: OrgContext, batch: ImportBatch, f: Upl
         else:
             checks.append(check("running_balance", "Running balances agree", "passed",
                                 "Every running balance follows from the previous row"))
+    elif file_open is not None and file_close is not None:
+        checks.append(check("running_balance", "Running balances agree", "passed",
+                            "Structured statement without per-line balances: completeness is proven by the opening "
+                            "and closing balances in the file (see Closing balance)"))
     else:
         checks.append(check("running_balance", "Running balances agree", "warning",
                             "No running balance column is mapped, so missing transactions cannot be detected row by row"))
@@ -369,7 +492,8 @@ def validate_bank_batch(db: Session, ctx: OrgContext, batch: ImportBatch, f: Upl
     debits, credits = _totals(rows)
     last_balance = Decimal(chrono[-1].normalised["balance"]) if has_balance and chrono and chrono[-1].normalised.get(
         "balance") else None
-    closes = {k: v for k, v in (("entered", declared_close), ("closing balance row", row_close),
+    closes = {k: v for k, v in (("entered", declared_close), ("statement file", file_close),
+                                ("closing balance row", row_close),
                                 ("last running balance", last_balance)) if v is not None}
     computed = opening + credits - debits if opening is not None else None
     closing = next(iter(closes.values()), computed)
@@ -388,6 +512,7 @@ def validate_bank_batch(db: Session, ctx: OrgContext, batch: ImportBatch, f: Upl
         checks.append(check("closing_balance", "Closing balance agrees", "passed",
                             f"Opening + credits - debits = closing balance {closing:,.2f}"))
 
+    checks.append(_extraction_check(f, meta, checks))
     dates = sorted(r.normalised["transaction_date"] for r in inc if r.normalised.get("transaction_date"))
     return {"row_checks": ROW_CHECKS, "checks": checks, "summary": {
         "opening_balance": None if opening is None else str(opening),
@@ -432,7 +557,7 @@ def validate_cashbook_batch(db: Session, ctx: OrgContext, batch: ImportBatch, f:
         closing = closing if closing is not None else (opening + net if opening is not None else None)
     dates = sorted(r.normalised["posting_date"] for r in rows
                    if r.status in ("valid", "warning") and r.normalised.get("posting_date"))
-    return {"row_checks": ROW_CHECKS, "checks": checks, "summary": {
+    return {"row_checks": CASHBOOK_ROW_CHECKS, "checks": checks, "summary": {
         "opening_balance": None if opening is None else str(opening),
         "closing_balance": None if closing is None else str(closing),
         "total_debits": str(debits), "total_credits": str(credits), "net_movement": str(net),
@@ -457,7 +582,11 @@ def commit_bank(db: Session, ctx: OrgContext, batch: ImportBatch, f: UploadedFil
                          period_start=_date(c["period_start"]), period_end=_date(c["period_end"]), currency=c["currency"],
                          opening_balance=_d(s.get("opening_balance")), closing_balance=_d(s.get("closing_balance")),
                          total_debits=_d(s["total_debits"]), total_credits=_d(s["total_credits"]),
-                         transaction_count=len(rows))
+                         transaction_count=len(rows), source_format=f.detected_format,
+                         bank_profile_code=(c.get("bank_profile") or {}).get("code"),
+                         bank_profile_version=(c.get("bank_profile") or {}).get("version"),
+                         statement_reference=((batch.table_meta.get("statement") or {}).get("statement_reference")
+                                              or None))
     db.add(stmt)
     db.flush()
     db.add_all([BankTransaction(

@@ -65,7 +65,7 @@ describe("MappingEditor", () => {
 });
 
 describe("upload form schema", () => {
-  const ok = { kind: "bank_statement", bank_account_id: "a", period_start: "2026-10-01", period_end: "2026-10-31", opening_balance: "", closing_balance: "1,000.50" } as const;
+  const ok = { kind: "bank_statement", bank_account_id: "a", period_start: "2026-10-01", period_end: "2026-10-31", opening_balance: "", closing_balance: "1,000.50", bank_profile: "" } as const;
   it("accepts optional balances", () => expect(uploadSchema.safeParse(ok).success).toBe(true));
   it("rejects reversed periods and bad amounts", () => {
     expect(uploadSchema.safeParse({ ...ok, period_end: "2026-09-30" }).success).toBe(false);
