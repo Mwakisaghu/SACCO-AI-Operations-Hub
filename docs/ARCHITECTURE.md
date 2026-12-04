@@ -1,0 +1,187 @@
+# Architecture — SACCO AI Operations Hub
+
+## 1. Product direction
+
+The SACCO AI Operations Hub is a SaaS or self-hosted platform. SACCO staff sign in, choose an operation in the **Operations Centre**, upload the files it needs, run its **agent**, review results and exceptions, approve where required, and download the outputs.
+
+**Bank Reconciliation is the first agent.** Planned agents (Loan Repayment Reconciliation, Financial Reporting, Loan Portfolio Monitoring, SASRA Reporting Assistant, Audit Preparation, Data Quality and Validation) must be addable without rebuilding the platform. They are not a reason to delay the first agent.
+
+Guiding rule: **build shared foundations only where they give immediate value to the first agent, or where postponing them would force an expensive rewrite later.**
+
+## 2. Review of the Phase 1 implementation (December 2026)
+
+Phase 1 was built as a standalone "SACCO Bank Reconciliation AI". Reviewed against the hub vision:
+
+| Area | Finding | Risk if left | Action taken |
+|---|---|---|---|
+| Auth, sessions, password reset | Generic, agent-agnostic | None | Kept as a platform service |
+| Tenancy (`organisation_id`, `TenantRepository`, 404 on cross-tenant access) | Generic | None | Kept as a platform service |
+| Audit log (append-only DB trigger) | Generic | None | Kept as a platform service |
+| Roles (5 finance roles) | Fine for finance agents; lending or compliance agents may need other roles later | Low: roles and permissions are already database rows | Kept. Agents add permissions, not roles |
+| **Permission catalogue** | One flat enum mixing platform and reconciliation permissions (`reconciliation.approve`, `match.review`…) | High: every new agent would edit a central file, and names would collide | **Split.** Platform permissions stay central; each agent contributes namespaced permissions (`bank_reconciliation.*`) and role grants through its manifest |
+| **Settings** | Global keys such as `matching.date_tolerance_days`, validated by hard-coded key lists | Medium: collisions, central edits | **Namespaced** (`bank_reconciliation.matching.*`); typed `SettingDef`s contributed by agents; migration moved existing overrides |
+| **Code layout** | Bank accounts sat in core models, services and routes; the app was named after one product | High: every agent would grow in the same packages | **Split** into `app/platform` (shared) and `app/agents/<agent>` (own models, services, API, import rules) |
+| **API layout** | `/api/v1/bank-accounts` at the top level | Medium: URL collisions between agents | Agent APIs under `/api/v1/agents/<slug>/` |
+| **Frontend navigation** | Hard-coded single-product nav | Medium | Hub shell: Dashboard and Operations Centre, then one nav section per enabled agent, then platform services. Driven by the server's agent catalogue plus a frontend agent registry |
+| **Planned file tables** (`uploaded_files`, `import_profiles`, `import_batches`) | Designed as bank-reconciliation tables | High: every agent needs uploads, mapping and validation | Built in Phase 2 as **platform ingestion services** used by agents through "target schemas" |
+| Reconciliation runs (planned) | Would have been the only "run" concept | Medium | Generic `operation_runs` planned (see §6). Deferred until the reconciliation workflow is built in Phase 4/5, so it is designed against a real use |
+| Repository layout | Code under `sacco-bank-recon/`, PDFs at the root | Low | Project moved to the repository root; PRDs to `docs/product/` |
+
+Nothing that worked was discarded. Tables and data are unchanged apart from the setting-key rename and new tables (migration `0002`, tested forwards, backwards and against existing data).
+
+## 3. Target architecture
+
+```
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ React SPA — Hub shell                                                          │
+│  Dashboard · Operations Centre · [Agent sections…] · Mapping Studio · Audit ·   │
+│  Administration · Settings                                                     │
+│  src/agents/registry.ts  ← each agent's UI manifest (nav + routes)             │
+│  src/components/ingestion ← shared mapping editor and validation report        │
+└──────────────────────────────────┬────────────────────────────────────────────┘
+                                   │ same-origin /api
+┌──────────────────────────────────▼────────────────────────────────────────────┐
+│ FastAPI                                                                        │
+│  /api/v1/auth, /organisation, /users, /agents, /mapping-profiles, /audit-logs… │
+│  /api/v1/agents/<slug>/…   ← mounted from each agent manifest                  │
+├────────────────────────────── PLATFORM (app/platform) ─────────────────────────┤
+│ Identity & sessions · Organisations & tenancy · RBAC · Audit · Settings         │
+│ Agent registry & enablement · Storage · Ingestion (detect → read → map →        │
+│ validate → accept) · Mapping profiles · Notifications (console)                 │
+│ Planned: operation runs + job runner · deliverables/reports · AI provider       │
+├────────────────────────────── AGENTS (app/agents/*) ───────────────────────────┤
+│ bank_reconciliation/                                                           │
+│   manifest.py     permissions, role grants, settings, routers, models, schemas  │
+│   ingestion.py    bank statement + cashbook schemas, normalisation, checks     │
+│   models.py       bank_accounts, statements, transactions…                     │
+│   api/            bank accounts, imports, templates…                           │
+│   (domain/ matching + calculation engines — Phase 4/5, pure Python, no I/O)     │
+│ loan_repayment_reconciliation/ … (future)                                      │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ PostgreSQL (one schema; every tenant row has organisation_id) │ File storage     │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### Dependency rules
+
+- **Agents may import platform modules. The platform never imports agent internals**, only manifests through `app/agents/registry.py`.
+- **Agents never import each other.** Shared needs become platform services.
+- Agent domain engines (matching, calculations) are pure Python with `Decimal`, independent of the database, HTTP and Claude.
+- Claude (Phase 6) is a platform provider used by agents to *explain*. It receives minimised read-only data and never writes financial records.
+
+## 4. The agent contract
+
+An agent is a Python package with one `AgentManifest` (`app/agents/base.py`):
+
+| Manifest field | Used by the platform for |
+|---|---|
+| `code`, `slug`, `name`, `summary`, `category`, `version`, `workflow` | Operations Centre catalogue and URLs |
+| `permissions` (namespaced `code.*`) and `role_grants` | Seeding `permissions`/`role_permissions`. Enforced per request |
+| `entry_permission` | Whether a user can open the agent at all |
+| `settings` (`SettingDef`: default, type, range) | Settings API, validation, organisation overrides |
+| `routers` | Mounted at `/api/v1/agents/<slug>/` behind `require_agent()` (agent enabled for the organisation + permission) |
+| `models_module` | Imported so Alembic sees the agent's tables |
+| `register_ingestion` | Registers the agent's import target schemas |
+
+On the frontend, an `AgentUiManifest` (`src/agents/<agent>/manifest.tsx`) supplies nav items and routes. The server catalogue (`GET /api/v1/agents`) decides whether the agent is shown, from the organisation's enablement and the user's permissions.
+
+**Adding an agent:** create `app/agents/<name>/` with a manifest, add one line to `_MANIFEST_MODULES`, add an Alembic migration for its tables, add its UI manifest to `src/agents/registry.ts`, then run `sync-reference-data`. No platform code changes.
+
+Per-organisation enablement (`organisation_agents`) supports SaaS packaging and lets self-hosted SACCOs switch off what they don't use. New organisations get all registered agents. A newly added agent is off for existing organisations until an administrator enables it.
+
+## 5. Standard agent lifecycle
+
+Every agent follows the same user flow, and the platform provides the parts in **bold**:
+
+1. Select operation (**Operations Centre**)
+2. Upload files (**storage + upload safety**)
+3. Validate (**ingestion: detect → read → map → validate**, plus the agent's own checks)
+4. Configure (**settings**, per-run options)
+5. Execute (agent engine. **Operation runs + job runner** planned)
+6. Review (agent screens, **validation report**, exceptions)
+7. Approve where required (**RBAC + audit**. Approval workflow is generalised when the second agent needs it)
+8. Download results (**deliverables framework**, planned for Phase 7)
+
+## 6. Platform services: built now vs. deferred
+
+| Service | Status | Why now / why later |
+|---|---|---|
+| Identity, tenancy, RBAC, audit, settings | ✅ Built | Needed by everything |
+| Agent registry, enablement, Operations Centre | ✅ Built (Phase 2) | Cheap now; retrofitting namespaced permissions, settings and URLs later is expensive |
+| Storage abstraction (local) | ✅ Built | Every agent uploads files. S3-compatible backend added when deploying to the cloud |
+| **Ingestion framework** (upload safety, CSV/XLSX/XLS readers, Decimal and date parsing, mapping, versioned profiles, validation report, row preservation) | ✅ Built | The most reused component: loan repayment files, member files and GL extracts all go through it |
+| Operation runs (`operation_runs`: agent, organisation, status, configuration snapshot, inputs, outputs, created/approved by) | Planned: Phase 4/5 | Designed together with reconciliation runs so it fits a real workflow. Reconciliation runs will reference it |
+| Background job runner (progress, retries) | Planned: Phase 4 | Matching large statements needs it. PostgreSQL-backed queue to avoid new infrastructure |
+| Deliverables framework (generated files: type, run, storage key, checksum, download audit) | Planned: Phase 7 | Built with the reconciliation workbook and PDFs |
+| AI provider service (Claude; minimisation, structured output, fallback, usage log) | Planned: Phase 6 | Agent-agnostic from day one |
+| Generic approval workflow | Planned: when a second agent needs approvals | Bank reconciliation's submit/approve is implemented against `operation_runs`, so it generalises without a rewrite |
+| Notifications (email/SMTP, in-app) | Console only | SMTP needed before go-live |
+
+## 7. Ingestion framework (Phase 2)
+
+```
+upload ─► detect_tabular (magic bytes, extension agreement, macro and zip-bomb checks, size limit)
+       ─► storage.save (original kept unchanged; SHA-256; retention date)
+       ─► schema.resolve_context (agent: e.g. bank account belongs to org, valid period)
+       ─► read_table (CSV/TXT/XLSX/XLS, header detection, preamble kept)
+       ─► profile match by header fingerprint ─► (auto-apply) or needs_mapping
+map    ─► apply_mapping (Decimal amounts in source terms, dates, required fields, direction checks,
+                          duplicates, formula-text flags; blank/non-transaction rows kept as "skipped")
+       ─► schema.normalise_row (agent meaning: signed amount, period, currency, GL filter)
+       ─► schema.validate_batch (agent: running/opening/closing balances, duplicate file, overlaps…)
+       ─► report (errors / warnings / info / passed) — blocking if any error or rejected row
+accept ─► schema.commit (agent writes its business tables) — only when not blocking
+```
+
+Every source row is stored in `import_rows` with raw text, normalised values and issues, including rejected and skipped rows. A file is never silently accepted when it is incomplete or misread.
+
+### Bank Reconciliation direction convention
+
+`signed_amount` uses **+ = money into the bank, − = money out** on both sides:
+
+- Bank statement: `credit − debit` (bank credit = deposit)
+- Cashbook (bank GL): `debit − credit` (GL debit = increase in the bank asset)
+
+A KES 50,000 deposit is therefore +50,000.00 on the statement and in the cashbook. The original debit and credit columns are kept as shown in each source document.
+
+## 8. Tenant isolation, authentication and roles
+
+Unchanged from Phase 1 (see `DECISIONS.md` D-005, D-006, D-008 to D-010):
+
+- Every tenant table has `organisation_id`. All reads go through tenant-scoped repositories or filters, and cross-tenant access returns 404.
+- Sessions use a short-lived in-memory JWT plus a rotating httpOnly refresh cookie, with server-side revocation.
+- Segregation of duties: only Finance Supervisors approve reconciliations, Internal Auditors are read-only, and Administrators configure but don't prepare or approve.
+
+Bank Reconciliation grants (role → `bank_reconciliation.*`):
+
+| | Officer | Accountant | Supervisor | Auditor | Admin |
+|---|:-:|:-:|:-:|:-:|:-:|
+| view, accounts.view, report.view | ✓ | ✓ | ✓ | ✓ | ✓ |
+| accounts.manage | | | | | ✓ |
+| import, run, submit | ✓ | ✓ | | | |
+| match.review | | ✓ | ✓ | | |
+| match.reverse, **approve** | | | ✓ | | |
+| exception.manage | ✓ | ✓ | ✓ | | |
+| report.generate | ✓ | ✓ | ✓ | | |
+
+Platform: `mapping.manage` (Officer, Accountant, Admin), `mapping.view` (all roles), `audit.view` (Supervisor, Auditor, Admin), `agent.manage`/`settings.manage`/`user.manage`/`org.manage` (Admin).
+
+## 9. Data model
+
+**Platform:** `organisations`, `users`, `roles`, `permissions`, `role_permissions`, `user_organisations`, `user_sessions`, `password_reset_tokens`, `audit_logs`, `system_settings`, `organisation_agents`, `uploaded_files`, `import_profiles`, `import_batches`, `import_rows`.
+
+**Bank Reconciliation agent:** `bank_accounts`, `cashbook_accounts`, `bank_statements`, `cashbook_extracts`, `bank_transactions`, `cashbook_transactions`. Planned: `bank_profiles` (Phase 3), `reconciliations`, `reconciliation_matches`, `match_evidence`, `exceptions`, `adjustments`, `investigation_notes`, `supporting_documents`, `approvals` (Phases 4–5).
+
+Conventions: UUID keys, timestamps, soft delete on master data, `NUMERIC(20,2)` ↔ `Decimal` ↔ JSON strings, and one Alembic migration per schema change.
+
+## 10. Technical risks
+
+| # | Risk | Mitigation |
+|---|---|---|
+| R1 | No real NCBA/KCB/Co-op/Equity statement samples | Generic mapping works today. Phase 3 profiles are marked *unverified* until tested on legitimately obtained, anonymised samples (**input needed**) |
+| R2 | PDF and OCR extraction errors | Deterministic extraction plus running-balance and closing-balance proofs (already built), confidence scores and user confirmation |
+| R3 | Agents drifting into each other | Dependency rules (§3), namespaced permissions and settings checked by `AgentManifest.validate()`, and tests |
+| R4 | Over-building the platform | §6 lists what is deliberately deferred and the trigger for building each item |
+| R5 | Large files (100k+ rows) | Batch inserts now; background job runner in Phase 4 |
+| R6 | Docker images not built in this environment (no Docker daemon) | Compose files validated statically and the production entrypoint exercised. Image build is on the release checklist |
+| R7 | Data protection (Kenya DPA 2019) | Self-hosted option, AI off by default, minimised AI payloads, configurable retention |

@@ -1,0 +1,19 @@
+"""ORM models. Importing this package registers every table on Base.metadata."""
+
+from app.platform.models.audit import AuditLog
+from app.platform.models.ingestion import ImportBatch, ImportProfile, ImportRow, OrganisationAgent, UploadedFile
+from app.platform.models.identity import (
+    PasswordResetToken,
+    Permission,
+    Role,
+    UserSession,
+    role_permissions,
+)
+from app.platform.models.organisation import Organisation, SystemSetting
+from app.platform.models.user import User, UserOrganisation
+
+__all__ = [
+    "AuditLog", "ImportBatch", "ImportProfile", "ImportRow", "OrganisationAgent", "UploadedFile", "Organisation", "PasswordResetToken",
+    "Permission", "Role", "SystemSetting", "User", "UserOrganisation", "UserSession",
+    "role_permissions",
+]

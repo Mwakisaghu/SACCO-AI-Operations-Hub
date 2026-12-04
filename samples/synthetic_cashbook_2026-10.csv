@@ -1,0 +1,10 @@
+Posting Date,Document No.,External Document No.,Description,Debit Amount,Credit Amount,G/L Account No.
+02/10/2026,RCPT-0921,DEP2610001,Cash banked Westlands,"350,000.00",,20100
+04/10/2026,PV-1188,CHQ004512,Office supplies Ltd cheque,,"45,600.00",20100
+07/10/2026,RCPT-0930,MPS8KX21Q,Paybill loan repayments,"128,450.00",,20100
+10/10/2026,PV-1201,EFT77120,October salaries,,"412,000.00",20100
+18/10/2026,RCPT-0955,DEP2610002,Cash banked Thika,"215,000.00",,20100
+22/10/2026,PV-1215,STO3301,Insurance premium October,,"18,750.00",20100
+29/10/2026,PV-1230,CHQ004530,Cheque 004530 Security services,,"27,500.00",20100
+30/10/2026,RCPT-0978,DEP2610003,Cash banked Nyeri (in transit),"49,750.00",,20100
+30/10/2026,JV-0412,,Petty cash replenishment (other GL),"5,000.00",,20200

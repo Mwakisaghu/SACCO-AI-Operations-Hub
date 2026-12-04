@@ -1,0 +1,18 @@
+SYNTHETIC SAMPLE BANK - CUSTOMER ACCOUNT STATEMENT (SAMPLE DATA)
+Account Name: Umoja Sample SACCO - Operations
+Account Number: 1000000001
+Statement Period: 01/10/2026 - 31/10/2026
+
+Trans Date,Value Date,Reference,Narration,Debit,Credit,Balance
+01/10/2026,01/10/2026,,Opening Balance,,,"1,250,000.00"
+02/10/2026,02/10/2026,DEP2610001,Cash deposit Westlands branch,,"350,000.00","1,600,000.00"
+05/10/2026,05/10/2026,CHQ004512,Cheque 004512 Office supplies Ltd,"45,600.00",,"1,554,400.00"
+07/10/2026,07/10/2026,MPS8KX21Q,Paybill collections member loans,,"128,450.00","1,682,850.00"
+10/10/2026,10/10/2026,EFT77120,EFT salaries October staff,"412,000.00",,"1,270,850.00"
+15/10/2026,15/10/2026,LF1510,Ledger fees,"1,250.00",,"1,269,600.00"
+18/10/2026,18/10/2026,DEP2610002,Cash deposit Thika branch,,"215,000.00","1,484,600.00"
+22/10/2026,22/10/2026,STO3301,Standing order insurance premium,"18,750.00",,"1,465,850.00"
+25/10/2026,25/10/2026,RTGS90012,RTGS from Partner Bank dividend,,"60,000.00","1,525,850.00"
+31/10/2026,31/10/2026,INT3110,Interest on current account,,"2,140.00","1,527,990.00"
+31/10/2026,31/10/2026,EXD3110,Excise duty on charges,"187.50",,"1,527,802.50"
+31/10/2026,31/10/2026,,Closing Balance,,,"1,527,802.50"

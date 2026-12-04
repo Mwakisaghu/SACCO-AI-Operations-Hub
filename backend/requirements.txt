@@ -1,0 +1,20 @@
+# Pinned backend dependencies. See docs/DECISIONS.md (D-004) for version policy.
+# Phase 1 (foundation)
+fastapi==0.165.1
+uvicorn[standard]==0.54.0
+SQLAlchemy==2.1.9
+alembic==1.20.1
+psycopg[binary]==3.3.9
+pydantic==2.13.5
+pydantic-settings==2.16.4
+email-validator==2.4.0
+python-multipart==0.0.32
+bcrypt==5.1.0
+PyJWT==2.15.0
+structlog==26.1.0
+# Import framework (Phase 2) and later phases
+pandas==3.0.5
+openpyxl==3.1.5
+xlrd==2.0.2
+pdfplumber==0.11.10
+anthropic==2.17.0
