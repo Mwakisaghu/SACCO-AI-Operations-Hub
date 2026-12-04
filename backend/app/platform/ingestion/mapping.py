@@ -166,7 +166,8 @@ def apply_mapping(table: RawTable, config: MappingConfig, schema: TargetSchema) 
         joined = " ".join(raw.values())
         hit = next((p for p in patterns if p.search(joined)), None)
         if hit:
-            pr.skip_reason = f"Non-transaction row (matched skip rule '{hit.pattern}')"
+            pr.skip_reason = (f"Not a transaction line (e.g. an opening/closing balance or total row): matched the "
+                              f"skip rule {hit.pattern!r}")
             continue
 
         def cell(fname: str):

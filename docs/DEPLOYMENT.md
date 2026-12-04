@@ -27,7 +27,7 @@ The AI assistant is off by default (`AI_ENABLED=false`). All reconciliation func
 # Database (daily, keep per your retention policy)
 docker compose exec -T db pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB" > backups/sacco_recon_$(date +%F).dump
 # Uploaded source files and generated reports
-docker run --rm -v sacco-bank-recon_storage:/data -v "$PWD/backups":/b alpine tar czf /b/storage_$(date +%F).tgz -C /data .
+docker run --rm -v sacco-ai-operations-hub_storage:/data -v "$PWD/backups":/b alpine tar czf /b/storage_$(date +%F).tgz -C /data .
 ```
 
 Store backups off the host and encrypted. Test a restore at least quarterly.
@@ -37,7 +37,7 @@ Store backups off the host and encrypted. Test a restore at least quarterly.
 ```bash
 docker compose stop backend frontend
 docker compose exec -T db pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists < backups/sacco_recon_YYYY-MM-DD.dump
-docker run --rm -v sacco-bank-recon_storage:/data -v "$PWD/backups":/b alpine sh -c "rm -rf /data/* && tar xzf /b/storage_YYYY-MM-DD.tgz -C /data"
+docker run --rm -v sacco-ai-operations-hub_storage:/data -v "$PWD/backups":/b alpine sh -c "rm -rf /data/* && tar xzf /b/storage_YYYY-MM-DD.tgz -C /data"
 docker compose start backend frontend
 curl -fsS http://localhost:8080/health/ready
 ```

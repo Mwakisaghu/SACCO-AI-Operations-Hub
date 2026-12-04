@@ -1,61 +1,66 @@
-# Project status
+# Project status — SACCO AI Operations Hub
 
 _Last updated: 2026-12-04_
 
 ## Completed phases
 - **Phase 1 — Project Foundation** ✅ (v0.1.0)
+- **Platform restructure: Operations Hub** ✅ (v0.2.0): platform/agent split, agent registry, Operations Centre
+- **Phase 2 — Import Foundation** ✅ (v0.2.0)
 
 ## Current phase
-- **Phase 2 — Import Foundation** (next)
+- **Phase 3 — Bank Statement Support** (next): PDF/OCR/MT940/CAMT/OFX/XML readers and NCBA, KCB, Co-op and Equity profiles
 
 ## Implemented features
 | Area | Status |
 |---|---|
-| Project structure, pinned dependencies, git | Done |
-| PostgreSQL + Alembic (migration 0001, reversible) | Done, tested |
-| Authentication (login/logout/refresh rotation/lockout/reset/change password) | Done, tested |
-| RBAC: 5 roles, 20 permissions, backend-enforced | Done, tested |
-| Organisation management + multi-tenant isolation | Done, tested |
-| User management | Done, tested |
-| Bank accounts + cashbook GL accounts | Done, tested |
-| Append-only audit trail (DB trigger) | Done, tested |
-| Settings (global defaults + org overrides) | Done, tested |
-| Health checks, structured logging, security headers | Done, tested |
-| Frontend: auth pages, shell, dashboard, bank accounts, admin, audit, settings | Done, tested |
-| Docker images + Compose | Written and statically validated; **image build not yet run** (see known issues) |
+| Auth, sessions, RBAC, tenancy, organisations, users, audit, health | Done, tested (Phase 1) |
+| Platform/agent architecture: `app/platform`, `app/agents/bank_reconciliation`, manifests, registry | Done, tested |
+| Agent-namespaced permissions and settings; per-organisation agent enablement; Operations Centre API + UI | Done, tested |
+| Storage abstraction (local), upload safety (magic bytes, extension agreement, size limit, macro and zip-bomb rejection) | Done, tested |
+| Readers: CSV/TXT (encoding + delimiter detection), XLSX, XLS; header detection; preamble capture | Done, tested |
+| Decimal amount parsing (separators, brackets, trailing minus, CR/DR, currency prefixes, comma decimals) and date parsing | Done, tested |
+| Standard transaction model: `bank_transactions`, `cashbook_transactions` (source file, row, original + normalised values, signed amount) | Done, tested |
+| Cashbook import (debit/credit, signed, or indicator layouts; GL account filtering) with Excel and CSV templates | Done, tested |
+| Mapping Studio: suggestions, header fingerprints, versioned reusable profiles, auto-apply, retire/restore | Done, tested |
+| Validation engine and report: required fields, dates, amounts, direction, incomplete and duplicate rows, formula text, currency, period, references, account number, duplicate file, overlap, opening/running/closing balances | Done, tested |
+| Rejected and skipped rows preserved with reasons; original file downloadable byte-for-byte | Done, tested |
+| Frontend: hub shell, Operations Centre, Import Centre, import review (mapping, report, row explorer), Mapping Studio, agent admin, grouped settings | Done, tested |
+| Docker images + Compose | Written and statically validated; **image build not yet run** (no Docker daemon here) |
 
-Navigation entries for Reconciliations, Import Centre, Mapping Studio, Exception Centre, Reports and AI Assistant show a labelled "Planned for Phase N" page. They perform no actions.
+Reconciliations, Exception Centre, Reports and AI Assistant under Bank Reconciliation show a labelled "Planned for Phase N" page with no actions.
 
 ## Test status
 | Suite | Result |
 |---|---|
-| Backend pytest (PostgreSQL 16, migrations applied fresh) | **55 passed** |
-| Frontend Vitest | **19 passed** |
+| Backend pytest (PostgreSQL 16, migrations 0001→0002 applied fresh) | **151 passed** |
+| Frontend Vitest | **28 passed** |
 | `tsc` typecheck + `vite build` | Passing |
-| Browser smoke test (admin and auditor flows, mobile viewport) | Passing |
-| Production entrypoint on a fresh DB (migrate → seed reference data → serve) | Passing |
-| `docker compose config` (base + dev) | Valid |
+| Browser walkthrough: accountant uploads, maps, validates and accepts a statement and a cashbook; duplicate re-upload blocked; Mapping Studio; dashboard | Passing, no console errors |
+| Migration 0002 on a database with Phase 1 data (upgrade, downgrade, upgrade) | Passing |
 
-Specification test scenarios covered so far: **Unauthorised approval** (role catalogue: only Finance Supervisor holds `reconciliation.approve`; endpoint test follows in Phase 5) and **Organisation data isolation**. The remaining scenarios belong to Phases 2–6.
+Specification scenarios now covered: invalid opening balance, invalid statement period, incorrect debit/credit direction, invalid file formats, malformed files, duplicate source rows, organisation data isolation, unauthorised access (role catalogue: only Finance Supervisors hold `bank_reconciliation.approve`; the endpoint test follows in Phase 5). The matching, calculation, AI and PDF scenarios belong to Phases 3–6.
+
+### Bugs found and fixed during Phase 2
+- Creating a bank account without an opening balance failed (integer default rejected). Fixed with a regression test.
+- The upload form pre-selected the first account, so a statement could be filed against the wrong account with only a warning. There is now no default account, and a header showing a different account number is a blocking error.
+- The dashboard showed stale statement data after accepting an import. Fixed with cache invalidation.
 
 ## Known issues
-1. **Docker images not built in the build environment** (no Docker daemon). Run `docker compose up --build` on a Docker host and record the result. This is a Phase 8 release-checklist item.
-2. **Password-reset email** uses the `console` notifier (link logged in development; only the event logged in production). An SMTP adapter is needed before go-live.
-3. The frontend JavaScript bundle is 548 kB minified (169 kB gzipped), which triggers a Vite size warning. Route-level code splitting is planned for Phase 5, when the workspace grows.
-4. The specification's `user_organisations` table holds one role per membership. Multiple roles per user per organisation are not supported, by design (segregation of duties).
-
-## Outstanding tasks (next)
-1. Storage abstraction (local + S3-compatible) and secure upload service (size, MIME, magic bytes, hash, retention).
-2. Standard transaction model and tables, plus rejected-row preservation.
-3. Excel/CSV readers handling Kenyan numeric and date conventions; spreadsheet macro and formula-injection protection.
-4. Cashbook import + downloadable Excel/CSV templates.
-5. Mapping Studio (backend profiles + UI) with versioning and automatic reuse.
-6. Validation engine + validation report.
+1. **Docker images not built in this environment.** Run `docker compose up --build` on a Docker host (release checklist).
+2. **Password-reset email** uses the console notifier. SMTP is needed before go-live.
+3. **S3-compatible storage** not yet implemented. Use a persistent volume for `STORAGE_PATH`.
+4. **No partial acceptance:** one rejected row blocks the whole import (deliberate, D-025). Users fix the file or mapping and validate again.
+5. **Retention purge job** not yet implemented. `retention_until` is recorded on every upload.
+6. Frontend bundle is 595 kB minified (181 kB gzipped). Route-level code splitting is planned for Phase 5.
+7. Files with formulas but no cached values read as empty cells (formulas are never evaluated by design). Required-field checks catch this.
 
 ## Inputs needed from you
-- **Representative bank statement samples** (anonymised or synthetic copies in the real layouts) for NCBA, KCB, Co-operative Bank and Equity Bank, in whichever formats you receive (Excel/CSV/PDF/MT940/XML). Without them the profiles will be built from documentation and marked *unverified*.
-- A **sample Business Central bank ledger / cashbook export** (column layout only; synthetic values are fine) to shape the default cashbook template.
-- Preferred **OCR approach**: local Tesseract (keeps data on-site; default) or a cloud OCR service.
+- **Representative bank statement samples** (anonymised or synthetic copies of the real layouts) for NCBA, KCB, Co-operative Bank and Equity, in each format you receive. Without them, Phase 3 profiles will be marked *unverified*.
+- A **Business Central bank ledger export layout** (columns only) to confirm the cashbook template and aliases.
+- **OCR choice:** local Tesseract (default, data stays on site) or a cloud OCR service.
+- **Second agent:** confirm the order of future agents (Loan Repayment Reconciliation is proposed as the second).
 
 ## Next implementation steps
-Start Phase 2 with the storage and upload service, then the transaction model and Excel/CSV readers, then the Mapping Studio and validation engine, with tests written alongside each.
+1. Phase 3: platform readers for PDF text (pdfplumber/PyMuPDF), OCR provider interface, MT940, CAMT.053, OFX/QFX and XML, all producing the same RawTable/row model.
+2. `bank_profiles` with versioned NCBA, KCB, Co-op and Equity profiles, synthetic fixtures and a documented validation status.
+3. Profile auto-detection with confidence. Uncertain extraction goes to the Mapping Studio.

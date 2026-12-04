@@ -19,7 +19,7 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: s
         </div>
         <Card><CardContent className="py-6">{children}</CardContent></Card>
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          This application never asks for internet-banking passwords, PINs or OTPs.
+          The Operations Hub never asks for internet-banking passwords, PINs or OTPs.
         </p>
       </div>
     </div>
@@ -40,7 +40,7 @@ export function LoginPage() {
   });
   if (status === "signed_in") return <Navigate to="/" replace />;
   return (
-    <AuthLayout title="SACCO Bank Reconciliation AI" subtitle="Sign in to continue">
+    <AuthLayout title="SACCO AI Operations Hub" subtitle="Sign in to continue">
       <form className="space-y-4" noValidate onSubmit={handleSubmit(async (v) => {
         setError(null);
         try { await login(v.email, v.password); nav("/", { replace: true }); }

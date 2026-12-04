@@ -11,7 +11,8 @@ import {
 } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { PERM, type Member, type Organisation, type Role } from "@/lib/types";
+import { useAgents } from "@/lib/agents";
+import { PERM, type AgentInfo, type Member, type Organisation, type Role } from "@/lib/types";
 import { formatDateTime } from "@/lib/utils";
 
 const TIME_ZONES = ["Africa/Nairobi", "Africa/Kampala", "Africa/Dar_es_Salaam", "Africa/Kigali", "Africa/Lagos", "Africa/Johannesburg", "UTC"];
@@ -166,11 +167,40 @@ function UsersPanel() {
   );
 }
 
+function AgentsPanel() {
+  const { can } = useAuth();
+  const qc = useQueryClient();
+  const agents = useAgents();
+  const [error, setError] = useState<string | null>(null);
+  const toggle = useMutation({
+    mutationFn: (a: AgentInfo) => api.patch<AgentInfo>(`/api/v1/agents/${a.code}`, { enabled: !a.enabled }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["agents"] }),
+    onError: (e) => setError(e instanceof ApiError ? e.message : "Update failed"),
+  });
+  return (
+    <Card>
+      <CardHeader><CardTitle>Agents</CardTitle><CardDescription>Operations enabled for this organisation. Disabling an agent hides it and blocks its API; its data is kept.</CardDescription></CardHeader>
+      <CardContent className="space-y-3">
+        {error && <Alert tone="danger">{error}</Alert>}
+        {agents.isLoading ? <Spinner /> : agents.data?.map((a) => (
+          <div key={a.code} className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3">
+            <div><p className="font-medium">{a.name} <span className="text-xs text-muted-foreground">v{a.version} · {a.category}</span></p><p className="text-sm text-muted-foreground">{a.summary}</p></div>
+            <div className="flex items-center gap-3">
+              {a.enabled ? <Badge tone="success">Enabled</Badge> : <Badge>Disabled</Badge>}
+              {can(PERM.AGENT_MANAGE) && <Button size="sm" variant="outline" loading={toggle.isPending && toggle.variables?.code === a.code} onClick={() => toggle.mutate(a)}>{a.enabled ? "Disable" : "Enable"}</Button>}
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
 export function AdministrationPage() {
   return (
     <>
-      <PageHeader title="Administration" description="Organisation profile, reporting configuration, users and roles." />
-      <div className="space-y-6"><OrganisationProfile /><UsersPanel /></div>
+      <PageHeader title="Administration" description="Organisation profile, reporting configuration, agents, users and roles." />
+      <div className="space-y-6"><OrganisationProfile /><AgentsPanel /><UsersPanel /></div>
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bankAccountSchema } from "@/pages/BankAccountsPage";
+import { bankAccountSchema } from "@/agents/bank-reconciliation/pages/BankAccountsPage";
 import { formatMoney, parseMoneyInput } from "@/lib/utils";
 
 describe("formatMoney (string-only, no floats)", () => {

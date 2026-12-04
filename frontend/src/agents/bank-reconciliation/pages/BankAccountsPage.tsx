@@ -10,7 +10,8 @@ import {
 } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { PERM, type BankAccount, type CashbookAccount } from "@/lib/types";
+import { BR, type BankAccount, type CashbookAccount } from "@/lib/types";
+import { BR_API } from "../api";
 import { formatMoney, parseMoneyInput } from "@/lib/utils";
 
 const BANKS: { code: string; name: string }[] = [
@@ -37,7 +38,7 @@ const statusTone = { active: "success", inactive: "warning", closed: "neutral" }
 function BankAccountForm({ account, onDone }: { account?: BankAccount; onDone: () => void }) {
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
-  const cashbooks = useQuery({ queryKey: ["cashbook-accounts"], queryFn: () => api.get<CashbookAccount[]>("/api/v1/cashbook-accounts") });
+  const cashbooks = useQuery({ queryKey: ["cashbook-accounts"], queryFn: () => api.get<CashbookAccount[]>(`${BR_API}/cashbook-accounts`) });
   const { register, handleSubmit, setValue, setError: setFieldError, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(bankAccountSchema),
     defaultValues: account ? {
@@ -56,8 +57,8 @@ function BankAccountForm({ account, onDone }: { account?: BankAccount; onDone: (
         cashbook_account_id: v.cashbook_account_id || null, branch: v.branch || null, description: v.description || null,
       };
       try {
-        if (account) await api.patch(`/api/v1/bank-accounts/${account.id}`, payload);
-        else await api.post("/api/v1/bank-accounts", payload);
+        if (account) await api.patch(`${BR_API}/bank-accounts/${account.id}`, payload);
+        else await api.post(`${BR_API}/bank-accounts`, payload);
         await qc.invalidateQueries({ queryKey: ["bank-accounts"] });
         onDone();
       } catch (e) {
@@ -125,7 +126,7 @@ function CashbookAccountForm({ onDone }: { onDone: () => void }) {
   return (
     <form noValidate className="space-y-4" onSubmit={handleSubmit(async (v) => {
       setError(null);
-      try { await api.post("/api/v1/cashbook-accounts", v); await qc.invalidateQueries({ queryKey: ["cashbook-accounts"] }); onDone(); }
+      try { await api.post(`${BR_API}/cashbook-accounts`, v); await qc.invalidateQueries({ queryKey: ["cashbook-accounts"] }); onDone(); }
       catch (e) { setError(e instanceof ApiError ? e.message : "Save failed"); }
     })}>
       {error && <Alert tone="danger">{error}</Alert>}
@@ -151,18 +152,18 @@ export function BankAccountsPage() {
   const [deleting, setDeleting] = useState<BankAccount | null>(null);
   const [addingGl, setAddingGl] = useState(false);
   const qs = new URLSearchParams({ ...(search && { search }), ...(status && { status }) }).toString();
-  const accounts = useQuery({ queryKey: ["bank-accounts", qs], queryFn: () => api.get<BankAccount[]>(`/api/v1/bank-accounts${qs ? `?${qs}` : ""}`) });
-  const cashbooks = useQuery({ queryKey: ["cashbook-accounts"], queryFn: () => api.get<CashbookAccount[]>("/api/v1/cashbook-accounts") });
+  const accounts = useQuery({ queryKey: ["bank-accounts", qs], queryFn: () => api.get<BankAccount[]>(`${BR_API}/bank-accounts${qs ? `?${qs}` : ""}`) });
+  const cashbooks = useQuery({ queryKey: ["cashbook-accounts"], queryFn: () => api.get<CashbookAccount[]>(`${BR_API}/cashbook-accounts`) });
   const del = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) => api.post(`/api/v1/bank-accounts/${id}/delete`, { reason }),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => api.post(`${BR_API}/bank-accounts/${id}/delete`, { reason }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["bank-accounts"] }),
   });
-  const manage = can(PERM.BANK_ACCOUNT_MANAGE);
+  const manage = can(BR.ACCOUNTS_MANAGE);
 
   return (
     <>
       <PageHeader title="Bank Accounts" description="Bank accounts reconciled by this organisation and the cashbook GL account each one reconciles against."
-        actions={<Can perm={PERM.BANK_ACCOUNT_MANAGE}><Button onClick={() => setEditing("new")}><Plus />New bank account</Button></Can>} />
+        actions={<Can perm={BR.ACCOUNTS_MANAGE}><Button onClick={() => setEditing("new")}><Plus />New bank account</Button></Can>} />
       <Card>
         <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row">
           <div className="relative flex-1">
@@ -206,7 +207,7 @@ export function BankAccountsPage() {
       <Card className="mt-6">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div><h2 className="text-base font-semibold">Cashbook GL accounts</h2><p className="text-sm text-muted-foreground">Bank GL accounts in your accounting system.</p></div>
-          <Can perm={PERM.BANK_ACCOUNT_MANAGE}><Button variant="outline" size="sm" onClick={() => setAddingGl(true)}><Plus />Add GL account</Button></Can>
+          <Can perm={BR.ACCOUNTS_MANAGE}><Button variant="outline" size="sm" onClick={() => setAddingGl(true)}><Plus />Add GL account</Button></Can>
         </div>
         {cashbooks.isLoading ? <Spinner /> : !cashbooks.data?.length ? <p className="px-5 py-6 text-sm text-muted-foreground">No GL accounts recorded.</p> : (
           <Table><THead><tr><TH>GL account</TH><TH>Name</TH><TH>Currency</TH><TH>Source system</TH></tr></THead>

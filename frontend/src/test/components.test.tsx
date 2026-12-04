@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Can } from "@/components/common";
 import { AppShell } from "@/components/layout/AppShell";
+import { api } from "@/lib/api";
 import { AuthContextForTests } from "@/lib/auth";
+import { OperationsCentrePage } from "@/pages/OperationsCentrePage";
 import type { Me, Membership } from "@/lib/types";
 import { LoginPage } from "@/pages/auth";
 
@@ -28,25 +30,67 @@ function renderWithAuth(ui: ReactNode, m: Membership | null, extra: Partial<Reco
   );
 }
 
-describe("navigation respects permissions", () => {
-  it("auditor sees audit trail but not import centre or administration management", () => {
-    renderWithAuth(<AppShell />, membership("internal_auditor", ["org.view", "reconciliation.view", "report.view", "audit.view", "user.view", "bank_account.view", "ai.use"]));
+const BR_AGENT = { code: "bank_reconciliation", slug: "bank-reconciliation", name: "Bank Reconciliation", summary: "s",
+  category: "Finance", version: "0.2.0", workflow: ["Upload", "Validate"] };
+
+function mockAgents(enabled: boolean, permitted: boolean) {
+  vi.spyOn(api, "get").mockImplementation(async (path: string) => {
+    if (path === "/api/v1/agents") return [{ ...BR_AGENT, enabled, permitted, available: enabled && permitted }] as never;
+    return [] as never;
+  });
+}
+
+const OFFICER = ["org.view", "mapping.view", "mapping.manage", "ai.use", "bank_reconciliation.view",
+  "bank_reconciliation.accounts.view", "bank_reconciliation.import", "bank_reconciliation.report.view"];
+
+describe("hub navigation", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("groups agent pages under the agent and shared services under Platform", async () => {
+    mockAgents(true, true);
+    renderWithAuth(<AppShell />, membership("finance_officer", OFFICER));
     const nav = screen.getByRole("navigation", { name: "Primary" });
-    expect(nav).toHaveTextContent("Audit Trail");
-    expect(nav).not.toHaveTextContent("Import Centre");
-    expect(nav).not.toHaveTextContent("Mapping Studio");
+    expect(await within(nav).findByText("Bank Reconciliation")).toBeInTheDocument();
+    expect(nav).toHaveTextContent("Operations Centre");
+    expect(nav).toHaveTextContent("Import Centre");
+    expect(nav).toHaveTextContent("Mapping Studio");
+    expect(nav).toHaveTextContent("Platform");
+    expect(nav).not.toHaveTextContent("Audit Trail");
+    expect(nav).not.toHaveTextContent("Administration");
+    expect(within(nav).getByText("Import Centre").closest("a")).toHaveAttribute("href", "/agents/bank-reconciliation/imports");
   });
 
-  it("finance officer sees imports but not audit trail", () => {
-    renderWithAuth(<AppShell />, membership("finance_officer", ["org.view", "reconciliation.view", "import.upload", "mapping.manage", "bank_account.view"]));
+  it("hides an agent the organisation has not enabled", async () => {
+    mockAgents(false, true);
+    renderWithAuth(<AppShell />, membership("finance_officer", OFFICER));
     const nav = screen.getByRole("navigation", { name: "Primary" });
-    expect(nav).toHaveTextContent("Import Centre");
-    expect(nav).not.toHaveTextContent("Audit Trail");
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(nav).not.toHaveTextContent("Import Centre");
+    expect(nav).toHaveTextContent("Mapping Studio");
   });
 
   it("labels sample-data organisations", () => {
+    mockAgents(true, true);
     renderWithAuth(<AppShell />, membership("accountant", ["org.view"], true));
     expect(screen.getByRole("note")).toHaveTextContent("SAMPLE DATA");
+  });
+});
+
+describe("Operations Centre", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("links available agents and explains unavailable ones", async () => {
+    mockAgents(true, true);
+    const { unmount } = renderWithAuth(<OperationsCentrePage />, membership("accountant", OFFICER));
+    const link = await screen.findByRole("link", { name: /Open Bank Reconciliation/ });
+    expect(link).toHaveAttribute("href", "/agents/bank-reconciliation/reconciliations");
+    expect(screen.getByText(/Planned agents/)).toBeInTheDocument();
+    unmount();
+    vi.restoreAllMocks();
+    mockAgents(false, true);
+    renderWithAuth(<OperationsCentrePage />, membership("accountant", OFFICER));
+    expect(await screen.findByText("Not enabled")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Open Bank Reconciliation/ })).toBeNull();
   });
 });
 

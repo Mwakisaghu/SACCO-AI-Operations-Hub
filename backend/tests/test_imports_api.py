@@ -229,10 +229,19 @@ def test_ambiguous_dates_warn(client, setup):
     assert c["date_format"]["level"] == "warning"
 
 
-def test_wrong_account_and_missing_references_warn(client, setup):
+def test_statement_for_a_different_account_is_an_error(client, setup):
+    s = setup
+    b = upload(client, s["h"], s["acct"]["id"], statement_csv(GOOD_ROWS, account="9999-999-999")).json()
+    v = map_and_validate(client, s["h"], b).json()
+    assert checks(v)["account_number"]["level"] == "error" and "9999999999" in checks(v)["account_number"]["message"]
+    assert v["blocking"] is True
+
+
+def test_missing_account_number_and_references_warn(client, setup):
     s = setup
     rows = ['02/10/2026,02/10/2026,,Deposit no ref,,"50,000.00","150,000.00"']
-    b = upload(client, s["h"], s["acct"]["id"], statement_csv(rows, account="9999999999")).json()
+    data = statement_csv(rows).replace(b"Account Number: 1000000001", b"Customer statement")
+    b = upload(client, s["h"], s["acct"]["id"], data).json()
     c = checks(map_and_validate(client, s["h"], b).json())
     assert c["account_number"]["level"] == "warning" and c["references"]["level"] == "warning"
 

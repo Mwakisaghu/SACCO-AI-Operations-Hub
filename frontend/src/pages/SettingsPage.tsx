@@ -10,18 +10,23 @@ import { useAuth } from "@/lib/auth";
 import { PERM, type SettingsMap } from "@/lib/types";
 import { newPasswordSchema } from "./auth";
 
-const LABELS: Record<string, { label: string; kind: "int" | "decimal" }> = {
-  "matching.date_tolerance_days": { label: "Date tolerance (days)", kind: "int" },
-  "matching.amount_tolerance": { label: "Amount tolerance", kind: "decimal" },
-  "matching.description_similarity_threshold": { label: "Description similarity threshold (0–1)", kind: "decimal" },
-  "matching.max_group_size": { label: "Maximum group-match size", kind: "int" },
-  "reconciliation.balance_precision": { label: "Balance agreement precision", kind: "decimal" },
-  "retention.source_files_days": { label: "Source file retention (days)", kind: "int" },
+const LABELS: Record<string, string> = {
+  "bank_reconciliation.matching.date_tolerance_days": "Date tolerance (days)",
+  "bank_reconciliation.matching.amount_tolerance": "Amount tolerance",
+  "bank_reconciliation.matching.description_similarity_threshold": "Description similarity threshold (0–1)",
+  "bank_reconciliation.matching.max_group_size": "Maximum group-match size",
+  "bank_reconciliation.reconciliation.balance_precision": "Balance agreement precision",
+  "bank_reconciliation.import.running_balance_tolerance": "Running balance tolerance on import",
+  "retention.source_files_days": "Source file retention (days)",
 };
+const GROUPS: { prefix: string; title: string; description: string }[] = [
+  { prefix: "bank_reconciliation.", title: "Bank Reconciliation", description: "Matching tolerances and precision used by the deterministic matching engine." },
+  { prefix: "", title: "Platform", description: "Settings shared by every agent." },
+];
 
-function SettingRow({ k, value, overridden, description, editable }: { k: string; value: unknown; overridden: boolean; description: string | null; editable: boolean }) {
+function SettingRow({ k, value, overridden, description, editable, kind }: { k: string; value: unknown; overridden: boolean; description: string | null; editable: boolean; kind: "int" | "decimal" | "bool" }) {
   const qc = useQueryClient();
-  const meta = LABELS[k] ?? { label: k, kind: "decimal" as const };
+  const meta = { label: LABELS[k] ?? k, kind };
   const [draft, setDraft] = useState(String(value));
   const [reason, setReason] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -73,21 +78,27 @@ function ChangePassword() {
 
 export function SettingsPage() {
   const { can } = useAuth();
-  const settings = useQuery({ queryKey: ["settings"], queryFn: () => api.get<SettingsMap>("/api/v1/settings"), enabled: can(PERM.RECON_VIEW) });
+  const settings = useQuery({ queryKey: ["settings"], queryFn: () => api.get<SettingsMap>("/api/v1/settings") });
+  const entries = Object.entries(settings.data ?? {});
+  const groupOf = (k: string) => GROUPS.find((g) => g.prefix && k.startsWith(g.prefix))?.prefix ?? "";
   return (
     <>
-      <PageHeader title="Settings" description="Matching tolerances and reconciliation precision used by the deterministic matching engine, and your account security." />
+      <PageHeader title="Settings" description="Agent and platform settings, and your account security. Changes apply to future runs; each run records the configuration it used." />
       <div className="space-y-6">
-        {can(PERM.RECON_VIEW) && (
-          <Card>
-            <CardHeader><CardTitle>Matching and reconciliation</CardTitle>
-              <CardDescription>{can(PERM.SETTINGS_MANAGE) ? "Changes apply to future reconciliation runs; each run records the configuration it used." : "Only administrators can change these values."}</CardDescription></CardHeader>
-            <CardContent className="py-0">
-              {settings.isLoading ? <Spinner /> : settings.isError ? <div className="py-4"><ErrorState error={settings.error} /></div> :
-                Object.entries(settings.data!).map(([k, s]) => <SettingRow key={`${k}-${String(s.value)}`} k={k} value={s.value} overridden={s.overridden} description={s.description} editable={can(PERM.SETTINGS_MANAGE)} />)}
-            </CardContent>
-          </Card>
-        )}
+        {settings.isLoading ? <Card><Spinner /></Card> : settings.isError ? <ErrorState error={settings.error} /> : GROUPS.map((g) => {
+          const items = entries.filter(([k]) => groupOf(k) === g.prefix);
+          if (!items.length) return null;
+          return (
+            <Card key={g.title}>
+              <CardHeader><CardTitle>{g.title}</CardTitle>
+                <CardDescription>{g.description} {can(PERM.SETTINGS_MANAGE) ? "" : "Only administrators can change these values."}</CardDescription></CardHeader>
+              <CardContent className="py-0">
+                {items.map(([k, st]) => <SettingRow key={`${k}-${String(st.value)}`} k={k} value={st.value} overridden={st.overridden} description={st.description}
+                  editable={can(PERM.SETTINGS_MANAGE)} kind={st.kind} />)}
+              </CardContent>
+            </Card>
+          );
+        })}
         <ChangePassword />
       </div>
     </>

@@ -96,6 +96,45 @@ class ApiClient {
   }
 
   get<T>(path: string) { return this.request<T>("GET", path); }
+
+  /** Multipart upload (file + form fields). */
+  async upload<T>(path: string, form: FormData, retry = true): Promise<T> {
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (this.accessToken) headers.Authorization = `Bearer ${this.accessToken}`;
+    if (this.organisationId) headers["X-Organisation-ID"] = this.organisationId;
+    let res: Response;
+    try {
+      res = await fetch(this.baseUrl + path, { method: "POST", headers, body: form, credentials: "include" });
+    } catch {
+      throw new ApiError(0, "network_error", "Cannot reach the server. Check your connection and try again.");
+    }
+    if (res.status === 401 && retry && (await this.refresh())) return this.upload<T>(path, form, false);
+    let data: Record<string, unknown> = {};
+    try { data = await res.json(); } catch { /* empty */ }
+    if (!res.ok) {
+      throw new ApiError(res.status, String(data.error ?? "error"), String(data.detail ?? `Upload failed (${res.status})`),
+        (data.details as Record<string, unknown>) ?? {});
+    }
+    return data as T;
+  }
+
+  /** Authenticated file download: fetches with the bearer token and saves via a temporary link. */
+  async download(path: string, filename: string, retry = true): Promise<void> {
+    const headers: Record<string, string> = {};
+    if (this.accessToken) headers.Authorization = `Bearer ${this.accessToken}`;
+    if (this.organisationId) headers["X-Organisation-ID"] = this.organisationId;
+    const res = await fetch(this.baseUrl + path, { headers, credentials: "include" });
+    if (res.status === 401 && retry && (await this.refresh())) return this.download(path, filename, false);
+    if (!res.ok) throw new ApiError(res.status, "download_failed", `Download failed (${res.status})`);
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   post<T>(path: string, body?: unknown) { return this.request<T>("POST", path, body ?? {}); }
   patch<T>(path: string, body: unknown) { return this.request<T>("PATCH", path, body); }
   put<T>(path: string, body: unknown) { return this.request<T>("PUT", path, body); }

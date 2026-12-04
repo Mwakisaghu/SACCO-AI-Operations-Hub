@@ -1,15 +1,17 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import type { ReactNode } from "react";
+import { agentUi, AGENT_UIS } from "@/agents/registry";
 import { AppShell } from "@/components/layout/AppShell";
+import { useAgents } from "@/lib/agents";
 import { Alert, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { PERM } from "@/lib/types";
 import { AdministrationPage } from "@/pages/AdministrationPage";
 import { AuditTrailPage } from "@/pages/AuditTrailPage";
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from "@/pages/auth";
-import { BankAccountsPage } from "@/pages/BankAccountsPage";
 import { DashboardPage } from "@/pages/DashboardPage";
-import { PlannedModulePage } from "@/pages/PlannedModulePage";
+import { MappingStudioPage } from "@/pages/MappingStudioPage";
+import { OperationsCentrePage } from "@/pages/OperationsCentrePage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -29,6 +31,19 @@ function RequirePerm({ perm, children }: { perm: string; children: ReactNode }) 
   return can(perm) ? <>{children}</> : <Alert tone="warning" title="Access restricted">Your role does not include access to this area.</Alert>;
 }
 
+/** Agent routes render only when the organisation has the agent enabled and the user may open it. */
+function AgentGate({ children }: { children: ReactNode }) {
+  const { slug = "" } = useParams();
+  const agents = useAgents();
+  const ui = agentUi(slug);
+  if (agents.isLoading) return <Spinner />;
+  const info = agents.data?.find((a) => a.slug === slug);
+  if (!ui || !info) return <Alert tone="warning" title="Unknown operation">This agent is not installed.</Alert>;
+  if (!info.enabled) return <Alert tone="warning" title={`${info.name} is not enabled`}>An administrator can enable it under Administration.</Alert>;
+  if (!info.permitted) return <Alert tone="warning" title="Access restricted">Your role does not include access to {info.name}.</Alert>;
+  return <>{children}</>;
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -37,16 +52,19 @@ export function AppRoutes() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route index element={<DashboardPage />} />
-        <Route path="bank-accounts" element={<RequirePerm perm={PERM.BANK_ACCOUNT_VIEW}><BankAccountsPage /></RequirePerm>} />
+        <Route path="operations" element={<OperationsCentrePage />} />
+        {AGENT_UIS.map((ui) => (
+          <Route key={ui.code} path={`agents/:slug`} element={<AgentGate><Outlet /></AgentGate>}>
+            {ui.routes.map((r) => (
+              <Route key={r.path} path={r.path} element={r.perm ? <RequirePerm perm={r.perm}>{r.element}</RequirePerm> : r.element} />
+            ))}
+            <Route index element={<Navigate to={ui.nav[0].path.slice(1)} replace />} />
+          </Route>
+        ))}
+        <Route path="mapping" element={<RequirePerm perm={PERM.MAPPING_VIEW}><MappingStudioPage /></RequirePerm>} />
         <Route path="admin" element={<RequirePerm perm={PERM.USER_VIEW}><AdministrationPage /></RequirePerm>} />
         <Route path="audit" element={<RequirePerm perm={PERM.AUDIT_VIEW}><AuditTrailPage /></RequirePerm>} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="reconciliations" element={<PlannedModulePage title="Reconciliations" phase="Phases 4–5" description="Create a reconciliation for a bank account and period, run matching, review exceptions and adjustments, then submit for approval." />} />
-        <Route path="imports" element={<PlannedModulePage title="Import Centre" phase="Phases 2–3" description="Upload bank statements (Excel, CSV, PDF, OCR, XML, MT940 and more) and cashbook exports, with validation reports and rejected-row explanations." />} />
-        <Route path="mapping" element={<PlannedModulePage title="Mapping Studio" phase="Phase 2" description="Map source columns to standard fields, preview extracted records and save versioned, reusable import profiles." />} />
-        <Route path="exceptions" element={<PlannedModulePage title="Exception Centre" phase="Phase 4" description="Investigate unpresented payments, deposits in transit, bank charges, direct credits, duplicates and discrepancies." />} />
-        <Route path="reports" element={<PlannedModulePage title="Reports" phase="Phase 7" description="Excel reconciliation workbooks, PDF reconciliation statements, exception reports and supporting schedules." />} />
-        <Route path="ai" element={<PlannedModulePage title="AI Assistant" phase="Phase 6" description="Claude explanations of exceptions and management commentary. Claude never changes figures, confirms matches or approves reconciliations." />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

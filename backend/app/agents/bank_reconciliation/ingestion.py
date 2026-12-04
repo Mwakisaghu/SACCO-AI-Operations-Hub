@@ -265,6 +265,26 @@ def _balance_from_skipped(rows: list[ParsedRow], table: RawTable, mapping_col: s
     return None
 
 
+_ACCT_LABEL = re.compile(r"\b(?:account|acct|a/c)\s*(?:no\.?|number|num|#)?\s*[:.\-]?\s*([0-9][0-9 \-]{5,})", re.IGNORECASE)
+
+
+def _account_check(c: dict, preamble: list[str]) -> dict:
+    """Confirm the statement belongs to the chosen account using the header text above the columns."""
+    title = "Account number confirmed"
+    digits = re.sub(r"\D", "", c["account_number"])
+    text = " ".join(preamble)
+    labelled = [re.sub(r"\D", "", m.group(1)) for m in _ACCT_LABEL.finditer(text)]
+    if digits and digits in re.sub(r"\D", "", text):
+        return check("account_number", title, "passed", "Account number found in the statement header")
+    if labelled:
+        return check("account_number", title, "error",
+                     f"The statement header shows account {labelled[0]}, but this import is for {c['bank_name']} "
+                     f"{c['account_number']}. Choose the correct bank account.")
+    return check("account_number", title, "warning",
+                 f"No account number was found in the file header. Confirm this statement belongs to "
+                 f"{c['bank_name']} {c['account_number']}.")
+
+
 def validate_bank_batch(db: Session, ctx: OrgContext, batch: ImportBatch, f: UploadedFile, table: RawTable,
                         rows: list[ParsedRow]) -> dict:
     c = batch.context
@@ -272,12 +292,7 @@ def validate_bank_batch(db: Session, ctx: OrgContext, batch: ImportBatch, f: Upl
     checks = [_dup_file_check(db, ctx, batch, f), _overlap_check(db, ctx, BankStatement, c, "statement"),
               _ambiguity_check(rows)]
 
-    digits = re.sub(r"\D", "", c["account_number"])
-    pre = re.sub(r"\D", "", " ".join(table.preamble))
-    checks.append(check("account_number", "Account number confirmed", "passed" if digits and digits in pre else "warning",
-                        "Account number found in the statement header" if digits and digits in pre else
-                        f"Account number {c['account_number']} was not found in the file header. Confirm this "
-                        f"statement belongs to {c['bank_name']} {c['account_number']}."))
+    checks.append(_account_check(c, table.preamble))
 
     inc = _included(rows)
     balance_col = (batch.mapping or {}).get("columns", {}).get("balance")
