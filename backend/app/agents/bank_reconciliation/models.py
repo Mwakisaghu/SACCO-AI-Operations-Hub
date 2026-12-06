@@ -1,8 +1,8 @@
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, CheckConstraint, Date, UniqueConstraint, ForeignKey, Index, Integer, Numeric, String, Text, text
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, UniqueConstraint, ForeignKey, Index, Integer, Numeric, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -185,3 +185,173 @@ class BankProfile(UUIDPk, Timestamps, Base):
     validation_status: Mapped[str] = mapped_column(String(20), nullable=False)  # unverified | verified | generic
     is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     definition: Mapped[dict] = mapped_column(JSONB, nullable=False)
+
+
+# --- Phase 4: reconciliations, runs, matches, exceptions ---------------------------------------------------
+# A reconciliation is one bank account + period. Each execution of the matching engine is a
+# reconciliation_run linked to a platform operation_run. Runs are never overwritten: a new run gets
+# the next run_number and becomes is_current; earlier runs remain readable as history. Reviewer
+# actions (confirm/reject/reverse/manual match, exception edits) are allowed on the current run only.
+
+class Reconciliation(UUIDPk, Timestamps, SoftDelete, OrgOwned, Base):
+    __tablename__ = "reconciliations"
+    __table_args__ = (
+        Index("uq_reconciliations_account_period", "bank_account_id", "period_start", "period_end",
+              unique=True, postgresql_where=text("deleted_at IS NULL")),
+        CheckConstraint("period_end >= period_start", name="period_order"),
+    )
+
+    bank_account_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("bank_accounts.id", ondelete="RESTRICT"), nullable=False, index=True)
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")  # draft|in_progress (Phase 5: submitted|approved|rejected)
+    previous_reconciliation_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliations.id", ondelete="RESTRICT"))
+    current_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliation_runs.id", ondelete="SET NULL", use_alter=True))
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class ReconciliationRun(UUIDPk, Timestamps, OrgOwned, Base):
+    __tablename__ = "reconciliation_runs"
+    __table_args__ = (
+        UniqueConstraint("reconciliation_id", "run_number"),
+        Index("uq_reconciliation_runs_current", "reconciliation_id", unique=True, postgresql_where=text("is_current")),
+    )
+
+    reconciliation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliations.id", ondelete="RESTRICT"), nullable=False, index=True)
+    operation_run_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("operation_runs.id", ondelete="RESTRICT"), nullable=False, unique=True)
+    run_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="queued")  # mirrors the operation run
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    config: Mapped[dict] = mapped_column(JSONB, nullable=False)        # matching/classification settings snapshot
+    scope: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)  # transaction ids considered
+    stats: Mapped[dict | None] = mapped_column(JSONB)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class ReconciliationMatch(UUIDPk, Timestamps, OrgOwned, Base):
+    __tablename__ = "reconciliation_matches"
+    __table_args__ = (Index("ix_recon_matches_run_status", "run_id", "review_status"),)
+
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliation_runs.id", ondelete="RESTRICT"), nullable=False)
+    reconciliation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliations.id", ondelete="RESTRICT"), nullable=False, index=True)
+    rule: Mapped[str] = mapped_column(String(50), nullable=False)
+    match_type: Mapped[str] = mapped_column(String(20), nullable=False)       # exact|suggested|group|manual
+    review_status: Mapped[str] = mapped_column(String(20), nullable=False)    # auto|pending|confirmed|rejected|reversed
+    score: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    amount_difference: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    date_difference_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    bank_total: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    book_total: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    reference_comparison: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    description_comparison: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    carried_from_match_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliation_matches.id", ondelete="RESTRICT"))
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class MatchItem(UUIDPk, Timestamps, OrgOwned, Base):
+    """One transaction inside a match. Active items enforce the one-allocation rule per run."""
+
+    __tablename__ = "match_items"
+    __table_args__ = (
+        CheckConstraint("(bank_transaction_id IS NULL) <> (cashbook_transaction_id IS NULL)", name="one_txn"),
+        Index("uq_match_items_active_bank", "run_id", "bank_transaction_id", unique=True,
+              postgresql_where=text("active AND bank_transaction_id IS NOT NULL")),
+        Index("uq_match_items_active_book", "run_id", "cashbook_transaction_id", unique=True,
+              postgresql_where=text("active AND cashbook_transaction_id IS NOT NULL")),
+    )
+
+    match_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliation_matches.id", ondelete="RESTRICT"), nullable=False, index=True)
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliation_runs.id", ondelete="RESTRICT"), nullable=False)
+    side: Mapped[str] = mapped_column(String(4), nullable=False)  # bank|book
+    bank_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("bank_transactions.id", ondelete="RESTRICT"))
+    cashbook_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cashbook_transactions.id", ondelete="RESTRICT"))
+    amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class MatchEvidence(UUIDPk, Timestamps, OrgOwned, Base):
+    """Why a match exists or changed: the engine's evidence, then every reviewer action."""
+
+    __tablename__ = "match_evidence"
+
+    match_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliation_matches.id", ondelete="RESTRICT"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(30), nullable=False)  # engine|confirmed|rejected|reversed|manual|carried
+    data: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class ReconciliationException(UUIDPk, Timestamps, OrgOwned, Base):
+    __tablename__ = "exceptions"
+    __table_args__ = (
+        CheckConstraint("(bank_transaction_id IS NULL) <> (cashbook_transaction_id IS NULL)", name="one_txn"),
+        Index("ix_exceptions_run_class", "run_id", "classification", "status"),
+        Index("uq_exceptions_run_bank", "run_id", "bank_transaction_id", unique=True,
+              postgresql_where=text("bank_transaction_id IS NOT NULL")),
+        Index("uq_exceptions_run_book", "run_id", "cashbook_transaction_id", unique=True,
+              postgresql_where=text("cashbook_transaction_id IS NOT NULL")),
+    )
+
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliation_runs.id", ondelete="RESTRICT"), nullable=False)
+    reconciliation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliations.id", ondelete="RESTRICT"), nullable=False, index=True)
+    side: Mapped[str] = mapped_column(String(4), nullable=False)
+    bank_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("bank_transactions.id", ondelete="RESTRICT"))
+    cashbook_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cashbook_transactions.id", ondelete="RESTRICT"))
+    txn_date: Mapped[date] = mapped_column(Date, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)          # signed: + into bank
+    reference: Mapped[str | None] = mapped_column(String(200))
+    description: Mapped[str | None] = mapped_column(Text)
+    classification: Mapped[str] = mapped_column(String(40), nullable=False)
+    system_classification: Mapped[str] = mapped_column(String(40), nullable=False)
+    rule: Mapped[str] = mapped_column(String(60), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    related_ids: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    prior_period: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    long_outstanding: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    age_days: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="open")  # open|resolved|cleared
+    manually_classified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    classification_reason: Mapped[str | None] = mapped_column(Text)
+    resolution_reason: Mapped[str | None] = mapped_column(Text)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    carried_from_exception_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("exceptions.id", ondelete="RESTRICT"))
+
+
+class InvestigationNote(UUIDPk, Timestamps, OrgOwned, Base):
+    """Notes attach to a transaction within a reconciliation, so they survive re-runs."""
+
+    __tablename__ = "investigation_notes"
+    __table_args__ = (
+        CheckConstraint("(bank_transaction_id IS NULL) <> (cashbook_transaction_id IS NULL)", name="one_txn"),
+    )
+
+    reconciliation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliations.id", ondelete="RESTRICT"), nullable=False, index=True)
+    exception_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("exceptions.id", ondelete="SET NULL"))
+    bank_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("bank_transactions.id", ondelete="RESTRICT"), index=True)
+    cashbook_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cashbook_transactions.id", ondelete="RESTRICT"), index=True)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    author_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))

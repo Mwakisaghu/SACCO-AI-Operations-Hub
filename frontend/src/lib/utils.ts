@@ -36,3 +36,30 @@ export function formatDateTime(iso: string | null | undefined, timeZone?: string
     dateStyle: "medium", timeStyle: "short", timeZone,
   }).format(new Date(iso));
 }
+
+/** Exact decimal arithmetic on money strings (2 dp) using integer cents; never binary floats. */
+function toCents(v: string): bigint {
+  const m = /^(-)?(\d+)(?:\.(\d{1,2}))?$/.exec(v.trim());
+  if (!m) throw new Error(`Not a money amount: ${v}`);
+  const cents = BigInt(m[2]) * 100n + BigInt(((m[3] ?? "") + "00").slice(0, 2));
+  return m[1] ? -cents : cents;
+}
+function fromCents(c: bigint): string {
+  const neg = c < 0n;
+  const a = neg ? -c : c;
+  return `${neg ? "-" : ""}${a / 100n}.${String(a % 100n).padStart(2, "0")}`;
+}
+export function sumMoney(values: string[]): string {
+  return fromCents(values.reduce((t, v) => t + toCents(v), 0n));
+}
+export function subtractMoney(a: string, b: string): string {
+  return fromCents(toCents(a) - toCents(b));
+}
+export function isZeroMoney(v: string): boolean {
+  return toCents(v) === 0n;
+}
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeZone: "UTC" }).format(Date.UTC(y, m - 1, d));
+}

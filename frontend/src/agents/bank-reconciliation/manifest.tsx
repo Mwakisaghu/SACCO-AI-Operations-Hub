@@ -7,6 +7,9 @@ import { BankAccountsPage } from "./pages/BankAccountsPage";
 import { BankProfilesPage } from "./pages/BankProfilesPage";
 import { ImportCentrePage } from "./pages/ImportCentrePage";
 import { ImportDetailPage } from "./pages/ImportDetailPage";
+import { ExceptionCentrePage } from "./pages/ExceptionCentrePage";
+import { ReconciliationsPage } from "./pages/ReconciliationsPage";
+import { ReconciliationWorkspacePage } from "./pages/ReconciliationWorkspacePage";
 
 export const bankReconciliationUi: AgentUiManifest = {
   code: "bank_reconciliation",
@@ -25,8 +28,9 @@ export const bankReconciliationUi: AgentUiManifest = {
     { path: "imports", element: <ImportCentrePage /> },
     { path: "imports/:id", element: <ImportDetailPage /> },
     { path: "bank-profiles", element: <BankProfilesPage /> },
-    { path: "reconciliations", element: <PlannedModulePage title="Reconciliations" phase="Phases 4–5" description="Create a reconciliation for a bank account and period from accepted statements and cashbooks, run matching, review exceptions and adjustments, then submit for approval." /> },
-    { path: "exceptions", element: <PlannedModulePage title="Exception Centre" phase="Phase 4" description="Investigate unpresented payments, deposits in transit, bank charges, direct credits, duplicates and discrepancies." /> },
+    { path: "reconciliations", element: <ReconciliationsPage /> },
+    { path: "reconciliations/:id", element: <ReconciliationWorkspacePage /> },
+    { path: "exceptions", element: <ExceptionCentrePage /> },
     { path: "reports", element: <PlannedModulePage title="Reports" phase="Phase 7" description="Excel reconciliation workbooks, PDF reconciliation statements, exception reports and supporting schedules." /> },
     { path: "ai", element: <PlannedModulePage title="AI Assistant" phase="Phase 6" description="Claude explanations of exceptions and management commentary. Claude never changes figures, confirms matches or approves reconciliations." /> },
   ],

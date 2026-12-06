@@ -11,7 +11,7 @@ from app.agents.bank_reconciliation.models import BankStatement, BankTransaction
 from app.platform.ingestion.files import detect_file
 from app.platform.ingestion.statements.mt940 import parse_mt940
 from tests import statement_fixtures as fx
-from tests.test_imports_api import BASE, OCT, checks, map_and_validate, setup, upload  # noqa: F401
+from tests.test_imports_api import BASE, OCT, checks, map_and_validate, upload
 
 NCBA_FORM = {"closing_balance": None}
 
@@ -69,7 +69,7 @@ def test_mt940_reversal_marks_and_structured_86():
     assert "Reversal of charge" in r[4]
 
 
-def test_mt940_import_end_to_end(client, setup, db):  # noqa: F811
+def test_mt940_import_end_to_end(client, setup, db):
     s = setup
     b = upload(client, s["h"], s["acct"]["id"], fx.mt940(), name="stmt.sta").json()
     assert b["status"] == "validated", b          # structured format: no manual mapping
@@ -88,20 +88,20 @@ def test_mt940_import_end_to_end(client, setup, db):  # noqa: F811
         Decimal("50000.00"), Decimal("-20000.00"), Decimal("-150.00")}
 
 
-def test_mt940_from_another_bank_is_blocked(client, setup):  # noqa: F811
+def test_mt940_from_another_bank_is_blocked(client, setup):
     b = upload(client, setup["h"], setup["acct"]["id"], fx.mt940(bic="KCBLKENX"), name="s.sta").json()
     c = checks(b)
     assert c["bank_detected"]["level"] == "error" and "KCB" in c["bank_detected"]["message"] and b["blocking"]
 
 
-def test_mt940_wrong_account_and_currency(client, setup):  # noqa: F811
+def test_mt940_wrong_account_and_currency(client, setup):
     c = checks(upload(client, setup["h"], setup["acct"]["id"], fx.mt940(account="5550001111"), name="s.sta").json())
     assert c["account_number"]["level"] == "error"
     c = checks(upload(client, setup["h"], setup["acct"]["id"], fx.mt940(currency="USD"), name="s.sta").json())
     assert c["statement_currency"]["level"] == "error"
 
 
-def test_mt940_continuity_break_is_reported(client, setup):  # noqa: F811
+def test_mt940_continuity_break_is_reported(client, setup):
     b = upload(client, setup["h"], setup["acct"]["id"], fx.mt940(messages=2, break_continuity=True),
                name="s.sta").json()
     notes = [v for k, v in checks(b).items() if k.startswith("statement_note")]
@@ -109,13 +109,13 @@ def test_mt940_continuity_break_is_reported(client, setup):  # noqa: F811
     assert b["blocking"]  # the break also makes the closing balance disagree
 
 
-def test_mt940_incomplete_is_refused(client, setup):  # noqa: F811
+def test_mt940_incomplete_is_refused(client, setup):
     r = upload(client, setup["h"], setup["acct"]["id"], fx.mt940(omit_closing=True), name="s.sta")
     assert r.status_code == 422 and ":62F:" in r.json()["detail"]
 
 
 # --- camt.053, OFX, XML, TXT -------------------------------------------------------------------------------
-def test_camt053_import_with_pending_entry(client, setup):  # noqa: F811
+def test_camt053_import_with_pending_entry(client, setup):
     s = setup
     b = upload(client, s["h"], s["acct"]["id"], fx.camt053(bic="CBAFKENX", pending=1), name="s.xml").json()
     c = checks(b)
@@ -125,14 +125,14 @@ def test_camt053_import_with_pending_entry(client, setup):  # noqa: F811
     _accept(client, s["h"], b)
 
 
-def test_camt053_rejects_xml_entities(client, setup):  # noqa: F811
+def test_camt053_rejects_xml_entities(client, setup):
     evil = (b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><Document><BkToCstmrStmt>&a;'
             b'</BkToCstmrStmt></Document>')
     r = upload(client, setup["h"], setup["acct"]["id"], evil, name="s.xml")
     assert r.status_code == 422 and "safety" in r.json()["detail"]
 
 
-def test_ofx_import_needs_opening_balance(client, setup):  # noqa: F811
+def test_ofx_import_needs_opening_balance(client, setup):
     s = setup
     b = upload(client, s["h"], s["acct"]["id"], fx.ofx(), name="s.ofx").json()
     c = checks(b)
@@ -141,7 +141,7 @@ def test_ofx_import_needs_opening_balance(client, setup):  # noqa: F811
     assert checks(b2)["closing_balance"]["level"] == "passed" and b2["blocking"] is False
 
 
-def test_record_xml_is_mapped_generically(client, setup):  # noqa: F811
+def test_record_xml_is_mapped_generically(client, setup):
     s = setup
     b = upload(client, s["h"], s["acct"]["id"], fx.record_xml(), name="s.xml").json()
     assert b["status"] == "needs_mapping"
@@ -152,7 +152,7 @@ def test_record_xml_is_mapped_generically(client, setup):  # noqa: F811
     assert checks(v)["bank_detected"]["level"] == "passed"   # 'NCBA' found in the XML header element
 
 
-def test_fixed_width_txt(client, setup, make_org, login):  # noqa: F811
+def test_fixed_width_txt(client, setup, make_org, login):
     s = setup
     acct = client.post(f"{BASE}/bank-accounts", headers=s["admin"], json={
         "bank_name": "KCB Bank", "bank_code": "KCB", "account_name": "Collections", "account_number": "1000000001",
@@ -165,7 +165,7 @@ def test_fixed_width_txt(client, setup, make_org, login):  # noqa: F811
 
 
 # --- PDF and OCR ---------------------------------------------------------------------------------------------
-def test_text_pdf_extraction_verified(client, setup):  # noqa: F811
+def test_text_pdf_extraction_verified(client, setup):
     s = setup
     b = upload(client, s["h"], s["acct"]["id"], fx.pdf_statement(), name="stmt.pdf").json()
     assert b["status"] == "needs_mapping" and b["statement"]["extraction"]["confidence"] == "high"
@@ -180,7 +180,7 @@ def test_text_pdf_extraction_verified(client, setup):  # noqa: F811
     _accept(client, s["h"], v)
 
 
-def test_uncertain_pdf_extraction_is_blocked(client, setup):  # noqa: F811
+def test_uncertain_pdf_extraction_is_blocked(client, setup):
     s = setup
     # No running balance and no declared balances: the rows cannot be proven.
     b = upload(client, s["h"], s["acct"]["id"], fx.pdf_statement(with_balance=False), name="s.pdf").json()
@@ -194,7 +194,7 @@ def test_uncertain_pdf_extraction_is_blocked(client, setup):  # noqa: F811
 
 
 @pytest.mark.skipif(shutil.which("tesseract") is None, reason="Tesseract not installed")
-def test_scanned_pdf_uses_local_ocr(client, setup):  # noqa: F811
+def test_scanned_pdf_uses_local_ocr(client, setup):
     s = setup
     b = upload(client, s["h"], s["acct"]["id"], fx.scanned_pdf(), name="scan.pdf").json()
     ext = b["statement"]["extraction"]
@@ -209,7 +209,7 @@ def test_scanned_pdf_uses_local_ocr(client, setup):  # noqa: F811
         assert c["extraction"]["level"] == "passed"
 
 
-def test_scanned_pdf_with_ocr_disabled(client, setup, monkeypatch):  # noqa: F811
+def test_scanned_pdf_with_ocr_disabled(client, setup, monkeypatch):
     from app.core.config import get_settings
 
     monkeypatch.setattr(get_settings(), "ocr_provider", "disabled")
@@ -217,13 +217,13 @@ def test_scanned_pdf_with_ocr_disabled(client, setup, monkeypatch):  # noqa: F81
     assert r.status_code == 422 and "OCR is disabled" in r.json()["detail"]
 
 
-def test_corrupt_pdf(client, setup):  # noqa: F811
+def test_corrupt_pdf(client, setup):
     r = upload(client, setup["h"], setup["acct"]["id"], b"%PDF-1.7\nbroken", name="s.pdf")
     assert r.status_code == 422
 
 
 # --- profile selection ----------------------------------------------------------------------------------------
-def test_profile_override_and_listing(client, setup):  # noqa: F811
+def test_profile_override_and_listing(client, setup):
     s = setup
     lst = client.get(f"{BASE}/bank-profiles", headers=s["h"]).json()
     assert {p["code"]: p["validation_status"] for p in lst} == {
@@ -234,7 +234,7 @@ def test_profile_override_and_listing(client, setup):  # noqa: F811
     assert r.status_code == 422
 
 
-def test_unexpected_format_for_bank_warns(client, setup):  # noqa: F811
+def test_unexpected_format_for_bank_warns(client, setup):
     s = setup
     acct = client.post(f"{BASE}/bank-accounts", headers=s["admin"], json={
         "bank_name": "Equity Bank", "bank_code": "EQUITY", "account_name": "Payroll", "account_number": "1000000001",
@@ -255,7 +255,7 @@ BC_LEDGER = (
 )
 
 
-def test_business_central_bank_ledger_export(client, setup, db):  # noqa: F811
+def test_business_central_bank_ledger_export(client, setup, db):
     s = setup
     cb_id = s["acct"]["cashbook_account_id"]
     upd = client.patch(f"{BASE}/cashbook-accounts/{cb_id}", headers=s["admin"],
@@ -278,7 +278,7 @@ def test_business_central_bank_ledger_export(client, setup, db):  # noqa: F811
     assert dep.signed_amount == Decimal("50000.00") and dep.normalised_values["entry_no"] == "1201"
 
 
-def test_business_central_gl_entries_signed_amount(client, setup):  # noqa: F811
+def test_business_central_gl_entries_signed_amount(client, setup):
     s = setup
     data = ("Posting Date,Document No.,G/L Account No.,Description,Amount\n"
             "02/10/2026,RCPT-01,20100,Deposit,\"50,000.00\"\n02/10/2026,PV-1,20100,Payment,-1000.\n").encode()
@@ -299,7 +299,7 @@ def test_template_still_maps_completely_with_new_fields():
     assert "source_code" not in m.columns and m.columns["source_system"] == "Source_System"
 
 
-def test_bank_detection_ignores_other_banks_named_in_narratives(client, setup):  # noqa: F811
+def test_bank_detection_ignores_other_banks_named_in_narratives(client, setup):
     s = setup
     acct = client.post(f"{BASE}/bank-accounts", headers=s["admin"], json={
         "bank_name": "KCB Bank", "bank_code": "KCB", "account_name": "Collections", "account_number": "1000000001",

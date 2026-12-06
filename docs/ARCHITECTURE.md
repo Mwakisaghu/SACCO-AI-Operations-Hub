@@ -152,6 +152,13 @@ Statement metadata (account, currency, opening and closing balances, period, BIC
 
 A KES 50,000 deposit is therefore +50,000.00 on the statement and in the cashbook. The original debit and credit columns are kept as shown in each source document.
 
+### Reconciliation engine (Phase 4)
+
+`agents/bank_reconciliation/domain/` holds the matching engine and classifier as pure functions
+(no database, HTTP, settings or AI). `services/reconciliation.py` loads the in-scope transactions,
+runs them, and persists the result as a new run through the platform job runner
+(`platform/jobs.py`, `operation_runs`). Details: [RECONCILIATION_ENGINE.md](RECONCILIATION_ENGINE.md).
+
 ## 8. Tenant isolation, authentication and roles
 
 Unchanged from Phase 1 (see `DECISIONS.md` D-005, D-006, D-008 to D-010):

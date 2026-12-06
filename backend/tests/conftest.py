@@ -12,6 +12,7 @@ os.environ["DATABASE_URL"] = TEST_DB
 os.environ["ENVIRONMENT"] = "test"
 os.environ["EMAIL_BACKEND"] = "console"
 os.environ["AI_ENABLED"] = "false"
+os.environ["JOB_MODE"] = "inline"
 os.environ["BCRYPT_ROUNDS"] = "4"
 os.environ["STORAGE_PATH"] = "/tmp/sacco-test-storage"
 
@@ -111,3 +112,18 @@ def login(client):
         return h
 
     return _login
+
+
+BR_BASE = "/api/v1/agents/bank-reconciliation"
+
+
+@pytest.fixture
+def setup(client, make_org, login):
+    org, users = make_org()
+    admin = login(users["administrator"], org)
+    cb = client.post(f"{BR_BASE}/cashbook-accounts", headers=admin,
+                     json={"gl_account_no": "20100", "name": "NCBA Ops GL", "currency": "KES"}).json()
+    acct = client.post(f"{BR_BASE}/bank-accounts", headers=admin, json={
+        "bank_name": "NCBA Bank", "bank_code": "NCBA", "account_name": "Ops", "account_number": "1000000001",
+        "currency": "KES", "opening_balance": "100000.00", "cashbook_account_id": cb["id"]}).json()
+    return {"org": org, "users": users, "acct": acct, "h": login(users["accountant"], org), "admin": admin}

@@ -31,18 +31,6 @@ GOOD_ROWS = [
 ]
 
 
-@pytest.fixture
-def setup(client, make_org, login):
-    org, users = make_org()
-    admin = login(users["administrator"], org)
-    cb = client.post(f"{BASE}/cashbook-accounts", headers=admin,
-                     json={"gl_account_no": "20100", "name": "NCBA Ops GL", "currency": "KES"}).json()
-    acct = client.post(f"{BASE}/bank-accounts", headers=admin, json={
-        "bank_name": "NCBA Bank", "bank_code": "NCBA", "account_name": "Ops", "account_number": "1000000001",
-        "currency": "KES", "opening_balance": "100000.00", "cashbook_account_id": cb["id"]}).json()
-    return {"org": org, "users": users, "acct": acct, "h": login(users["accountant"], org), "admin": admin}
-
-
 def upload(client, h, acct_id, data, *, kind="bank_statement", name="statement.csv", period=OCT, **extra):
     form = {"kind": kind, "bank_account_id": acct_id, **period, **{k: v for k, v in extra.items() if v is not None}}
     return client.post(f"{BASE}/imports", headers=h, data=form, files={"file": (name, data, "text/csv")})

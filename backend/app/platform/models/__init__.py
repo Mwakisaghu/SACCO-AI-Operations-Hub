@@ -9,11 +9,12 @@ from app.platform.models.identity import (
     UserSession,
     role_permissions,
 )
+from app.platform.models.operations import OperationRun
 from app.platform.models.organisation import Organisation, SystemSetting
 from app.platform.models.user import User, UserOrganisation
 
 __all__ = [
-    "AuditLog", "ImportBatch", "ImportProfile", "ImportRow", "OrganisationAgent", "UploadedFile", "Organisation", "PasswordResetToken",
+    "AuditLog", "OperationRun", "ImportBatch", "ImportProfile", "ImportRow", "OrganisationAgent", "UploadedFile", "Organisation", "PasswordResetToken",
     "Permission", "Role", "SystemSetting", "User", "UserOrganisation", "UserSession",
     "role_permissions",
 ]
