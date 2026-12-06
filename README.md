@@ -61,6 +61,8 @@ See [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-the-agent-contract). In sh
 
 ## Documentation
 
+- [docs/RECONCILIATION_ENGINE.md](docs/RECONCILIATION_ENGINE.md): matching rules, classification, review and history
+
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): platform/agent architecture, Phase 1 review, ingestion, tenancy, roles, risks
 - [docs/ROADMAP.md](docs/ROADMAP.md): phases and future agents
 - [docs/BANK_PROFILES.md](docs/BANK_PROFILES.md): formats, bank profiles, **validation status and limitations**

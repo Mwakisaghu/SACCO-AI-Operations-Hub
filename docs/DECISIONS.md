@@ -46,3 +46,16 @@
 | D-042 | Cashbook GL accounts carry alternative codes (e.g. the Business Central bank account code) used for account filtering | Business Central bank ledger exports show the bank account code, not the G/L number |
 | D-043 | Single-column Business Central amounts default to positive = debit; trailing decimal symbols are accepted | Business Central conventions documented on Microsoft Learn |
 | D-044 | Loan Repayment Reconciliation is the confirmed second agent, built after Bank Reconciliation Release 1 | Product owner decision (2026-12-04) |
+| D-045 | Matching and classification live in a pure `domain` package (no DB, HTTP, settings or AI imports; Decimal only; float amounts refused) | Deterministic, independently testable; Claude can never influence a match |
+| D-046 | Only exact matches are confirmed automatically (setting `auto_confirm_exact`); R2 is exact only for a unique same-date pair; description similarity is never sufficient | "Do not automatically confirm a match solely because its description is similar" |
+| D-047 | Cashbook matching reference is External Document No. only; Document No. is display and search only | Internal voucher numbers otherwise read as conflicting references and block amount/date matching (found in API testing) |
+| D-048 | One allocation per transaction enforced twice: in the engine and by partial unique indexes on active `match_items` | A transaction can never be in two active matches, even under concurrent manual matching |
+| D-049 | Every execution is a new run; completed/failed `operation_runs` are immutable (DB trigger); review actions only on the current run | "Do not overwrite a completed historical run" |
+| D-050 | Reviewer decisions carry into later runs: confirmed matches are locked, rejected and reversed pairs are excluded | Re-running after a new import must not undo review work |
+| D-051 | Manual matches require bank and cashbook totals to agree within the amount tolerance | A manual match must not hide an amount discrepancy |
+| D-052 | Exceptions are refreshed incrementally after each review action; items matched later become `cleared`, not deleted | Traceability |
+| D-053 | Carry-forward takes the open exceptions of the previous reconciliation's current run; a gap between periods is reported | Prior-period outstanding items without silent loss |
+| D-054 | A run requires an accepted statement or cashbook covering the period; carried items alone are not enough | Found in API testing: a period with no imports would otherwise "reconcile" only old items |
+| D-055 | Job runner: FastAPI background tasks by default, optional `run-worker` with `SKIP LOCKED`, stale-heartbeat recovery | No extra infrastructure (Redis/Celery) for Release 1; scales to several workers when needed |
+| D-056 | Bank and Cashbook Errors are manual classifications only | Diagnosing an error needs investigation; the system must not guess |
+

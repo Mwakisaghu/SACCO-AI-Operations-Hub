@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bankAccountSchema } from "@/agents/bank-reconciliation/pages/BankAccountsPage";
-import { formatMoney, parseMoneyInput } from "@/lib/utils";
+import { formatDate, formatMoney, isZeroMoney, parseMoneyInput, subtractMoney, sumMoney } from "@/lib/utils";
 
 describe("formatMoney (string-only, no floats)", () => {
   it("groups thousands and pads cents", () => {
@@ -41,5 +41,28 @@ describe("bank account form schema", () => {
     expect(bankAccountSchema.safeParse({ ...ok, currency: "kes" }).success).toBe(false);
     expect(bankAccountSchema.safeParse({ ...ok, opening_balance: "10.555" }).success).toBe(false);
     expect(bankAccountSchema.safeParse({ ...ok, account_number: "12;DROP" }).success).toBe(false);
+  });
+});
+
+describe("exact money arithmetic", () => {
+  it("sums without floating-point drift", () => {
+    expect(sumMoney(["0.10", "0.20"])).toBe("0.30");
+    expect(sumMoney(["12000.00", "8000.00", "10000.00"])).toBe("30000.00");
+    expect(sumMoney(["-45600.00", "45600.00"])).toBe("0.00");
+    expect(sumMoney([])).toBe("0.00");
+    expect(sumMoney(["99999999999999999.99", "0.01"])).toBe("100000000000000000.00");
+  });
+  it("subtracts and detects zero", () => {
+    expect(subtractMoney("-7300.00", "-7300.00")).toBe("0.00");
+    expect(subtractMoney("1000.50", "1000")).toBe("0.50");
+    expect(subtractMoney("5", "7.25")).toBe("-2.25");
+    expect(isZeroMoney("-0.00")).toBe(true);
+    expect(isZeroMoney("0.01")).toBe(false);
+  });
+  it("rejects non-amounts", () => {
+    expect(() => sumMoney(["1e3"])).toThrow();
+  });
+  it("formats ISO dates without time-zone shifts", () => {
+    expect(formatDate("2026-10-31")).toMatch(/31/);
   });
 });

@@ -9,8 +9,8 @@ Priority: **a fully working Bank Reconciliation agent first.** Platform services
 | 1 Foundation | Bank accounts, cashbook GL accounts | Auth, sessions, RBAC, tenancy, organisations, users, audit, settings, health, Docker | ✅ Done (v0.1.0) |
 | 2 Import foundation | Bank statement + cashbook import, direction normalisation, balance proofs, templates, standard transaction tables | **Hub restructure** (platform/agent split, registry, enablement, Operations Centre), storage, ingestion framework, Mapping Studio, validation engine | ✅ Done (v0.2.0) |
 | 3 Bank statement formats | NCBA, KCB, Co-op, Equity versioned profiles (**unverified**, see BANK_PROFILES.md), bank detection, extraction verification, Business Central cashbook support | PDF text + layout engine, local Tesseract OCR, MT940, camt.053, OFX/QFX, generic XML and fixed-width TXT as **platform readers** | ✅ Done (v0.3.0) |
-| 4 Reconciliation engine | Deterministic matching rules, scoring, split/consolidated matches, exception classification, prior-period carry-forward | **Operation runs** (immutable once complete, config snapshot) + PostgreSQL-backed **job runner** with progress | Next |
-| 5 Financial reconciliation | Decimal calculation engine, adjustments with evidence, reconciliation workspace, submit/approve | Approval actions on operation runs (generalisable) | Planned |
+| 4 Reconciliation engine | Deterministic matching rules, scoring, split/consolidated matches, exception classification, prior-period carry-forward | **Operation runs** (immutable once complete, config snapshot) + PostgreSQL-backed **job runner** with progress | ✅ Done (v0.4.0) |
+| 5 Financial reconciliation | Decimal calculation engine, adjustments with evidence, reconciliation workspace, submit/approve | Approval actions on operation runs (generalisable) | Next |
 | 6 Claude AI | Exception explanations, summaries, management commentary, Q&A | **AI provider service** (minimisation, structured output, failure fallback, usage log) | Planned |
 | 7 Reports | 13-sheet Excel workbook, PDF statement, PDF exception report, schedules | **Deliverables framework** (generated files, checksums, download audit, report history) | Planned |
 | 8 Production readiness | Full scenario test matrix, user guides | Security review, SMTP notifications, S3-compatible storage, Docker image build + compose test, release checklist | Planned |
@@ -32,5 +32,5 @@ Priority: **a fully working Bank Reconciliation agent first.** Platform services
 
 - Generic approval workflow: when the second agent needs approvals.
 - Custom roles per organisation: when a non-finance agent (e.g. lending) needs roles beyond the five finance roles. The database already supports it.
-- In-app notifications: when long-running jobs exist (Phase 4).
+- In-app notifications for finished runs: when runs take long enough to need them (Phase 4 runs finish in seconds).
 - Per-agent licensing or usage metering: when SaaS billing is defined.

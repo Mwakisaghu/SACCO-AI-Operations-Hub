@@ -104,7 +104,7 @@ export function CardContent({ className, ...p }: React.HTMLAttributes<HTMLDivEle
 }
 
 /* Badge ----------------------------------------------------------------------- */
-const badgeVariants = cva("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", {
+const badgeVariants = cva("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", {
   variants: {
     tone: {
       neutral: "bg-muted text-muted-foreground",

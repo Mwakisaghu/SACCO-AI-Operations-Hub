@@ -77,6 +77,7 @@ class AgentManifest:
     models_module: str | None = None
     register_ingestion: Callable[[], None] | None = None
     on_sync: Callable[..., None] | None = None  # agent reference data, run by sync-reference-data
+    jobs: dict[str, Callable[..., dict]] = field(default_factory=dict)  # run_type -> handler(db, run, progress)
 
     def validate(self) -> None:
         prefix = f"{self.code}."

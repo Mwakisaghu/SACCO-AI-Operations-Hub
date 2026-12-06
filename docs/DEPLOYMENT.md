@@ -58,3 +58,25 @@ curl -fsS http://localhost:8080/health/ready
 ## Retention
 
 `retention.source_files_days` (default 2555 days ≈ 7 years) is stored per organisation. The purge job that enforces it is delivered with file uploads in Phase 2. Audit logs are never purged by the application.
+
+## Background jobs (reconciliation runs)
+
+Matching runs execute through the platform job runner.
+
+- **Single API container (default):** `JOB_MODE=background`. Runs execute in the API process
+  after the request returns.
+- **Several API replicas, or long runs:** set `JOB_MODE=worker` on the API, and run one or more
+  workers from the same image:
+
+  ```yaml
+  worker:
+    image: <backend image>
+    command: python -m app.cli run-worker
+    env_file: .env
+    depends_on: [db]
+  ```
+
+  Workers claim queued runs with `SELECT … FOR UPDATE SKIP LOCKED`, so any number can run safely.
+  A run whose worker stops sending heartbeats for `JOB_STALE_MINUTES` is marked failed and can be
+  started again from the workspace.
+

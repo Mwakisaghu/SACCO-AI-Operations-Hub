@@ -2,6 +2,22 @@
 
 All notable changes are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: SemVer.
 
+## [0.4.0] — 2026-12-06 — Phase 4: Reconciliation engine
+
+### Added
+- **Deterministic matching engine** (pure Python, Decimal): exact reference and amount (with cheque core numbers), reference with amount tolerance, exact amount and compatible date, amount and similar description (suggested only), similar reference, **split** and **consolidated** group matches; scores, amount/date differences, reference and description comparisons and evidence on every match; one allocation per transaction; deterministic under any input order.
+- **Exception classification** (C1–C9): duplicates, amount and date discrepancies, prior-period items, bank charges, direct debits, direct credits, unpresented payments, deposits in transit (time-limited), unidentified items; long-outstanding flag; bank/cashbook errors manual only.
+- **Platform operation runs and job runner**: `operation_runs` (immutable once finished, DB trigger), background / worker / inline modes, progress, stale-run recovery, `python -m app.cli run-worker`.
+- **Reconciliations** per bank account and period, runs with history (`reconciliation_runs`), `reconciliation_matches`, `match_items`, `match_evidence`, `exceptions`, `investigation_notes`; carry-forward of open items from the previous reconciliation.
+- Review: confirm, reject (reason), reverse (reason, Finance Supervisor), manual match (totals must agree); decisions carried into later runs.
+- **Exception Centre**: filters, search, reclassify with reason, resolve and reopen, investigation notes.
+- UI: Reconciliations list, reconciliation workspace (inputs, run matching with progress, KPIs, Matches / Unmatched / Exceptions / Run history tabs, evidence dialog, manual matching with exact totals), Exception Centre page.
+- Settings: reference window, group window, reference similarity, auto-confirm exact, deposit-in-transit days, long-outstanding days.
+- docs/RECONCILIATION_ENGINE.md; decisions D-045 to D-056. Migration `0004`.
+
+### Changed
+- `setup` test fixture moved to `conftest.py`; badges no longer wrap.
+
 ## [0.3.0] — 2026-12-04 — Phase 3: Bank statement formats
 
 ### Added

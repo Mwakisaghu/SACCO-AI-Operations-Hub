@@ -121,6 +121,9 @@ export const BR = {
   ACCOUNTS_MANAGE: "bank_reconciliation.accounts.manage",
   IMPORT: "bank_reconciliation.import",
   RUN: "bank_reconciliation.run",
+  MATCH_REVIEW: "bank_reconciliation.match.review",
+  MATCH_REVERSE: "bank_reconciliation.match.reverse",
+  EXCEPTION_MANAGE: "bank_reconciliation.exception.manage",
   APPROVE: "bank_reconciliation.approve",
   REPORT_VIEW: "bank_reconciliation.report.view",
 } as const;
@@ -239,4 +242,139 @@ export interface BankProfile {
   id: string; code: string; bank_code: string; name: string; version: number;
   validation_status: "unverified" | "verified" | "generic"; formats: string[]; name_patterns: string[]; bic_codes: string[];
   notes: string; verified_on: string | null; verified_with: string | null;
+}
+
+/* Phase 4: reconciliations ------------------------------------------------------------------------- */
+export type MatchType = "exact" | "suggested" | "group" | "manual";
+export type ReviewStatus = "auto" | "pending" | "confirmed" | "rejected" | "reversed";
+export type RunStatus = "queued" | "running" | "completed" | "failed";
+export type ExceptionStatus = "open" | "resolved" | "cleared";
+
+export interface RunSummary {
+  review: Partial<Record<ReviewStatus, number>>;
+  active_by_type: Partial<Record<MatchType, number>>;
+  pending_review: number;
+  open_exceptions: { bank: number; book: number };
+  open_exception_value: string;
+  resolved_exceptions: number;
+  open_by_classification: Record<string, number>;
+}
+
+export interface ReconRun {
+  id: string;
+  run_number: number;
+  is_current: boolean;
+  status: RunStatus;
+  progress: number;
+  progress_message: string | null;
+  error: string | null;
+  config: Record<string, string | number | boolean>;
+  stats: Record<string, unknown> | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  summary?: RunSummary;
+}
+
+export interface ReconInputs {
+  bank_transactions: number;
+  cashbook_transactions: number;
+  prior_period_items: number;
+  previous_reconciliation_id: string | null;
+  previous_gap_days: number | null;
+  statements: { id: string; period_start: string; period_end: string; opening_balance: string | null;
+    closing_balance: string | null; transaction_count: number; source_format: string | null }[];
+  extracts: { id: string; period_start: string; period_end: string; opening_balance: string | null;
+    closing_balance: string | null; transaction_count: number }[];
+}
+
+export interface Reconciliation {
+  id: string;
+  bank_account_id: string;
+  period_start: string;
+  period_end: string;
+  status: "draft" | "in_progress" | "submitted" | "approved" | "rejected";
+  current_run_id: string | null;
+  previous_reconciliation_id: string | null;
+  notes: string | null;
+  created_at: string;
+  bank_account: { id: string; bank_name: string; account_name: string; account_number: string; currency: string };
+  current_run: ReconRun | null;
+  inputs?: ReconInputs;
+}
+
+export interface ReconTxn {
+  id: string;
+  side: "bank" | "book";
+  date: string;
+  reference: string | null;
+  description: string | null;
+  amount: string;
+  debit: string;
+  credit: string;
+  currency: string;
+  source_row_number: number;
+  document_no?: string | null;
+  prior_period?: boolean;
+  classification?: string | null;
+  exception_id?: string | null;
+  exception_status?: ExceptionStatus | null;
+}
+
+export interface ReconMatch {
+  id: string;
+  run_id: string;
+  rule: string;
+  rule_label: string;
+  match_type: MatchType;
+  review_status: ReviewStatus;
+  score: string;
+  amount_difference: string;
+  date_difference_days: number;
+  bank_total: string;
+  book_total: string;
+  reference_comparison: Record<string, unknown>;
+  description_comparison: Record<string, unknown>;
+  review_reason: string | null;
+  reviewed_at: string | null;
+  carried_from_match_id: string | null;
+  bank: ReconTxn[];
+  book: ReconTxn[];
+  evidence?: { kind: string; data: Record<string, unknown>; created_at: string }[];
+}
+
+export interface ReconException {
+  id: string;
+  reconciliation_id: string;
+  run_id: string;
+  is_current_run: boolean;
+  side: "bank" | "book";
+  transaction_id: string;
+  date: string;
+  amount: string;
+  reference: string | null;
+  description: string | null;
+  classification: string;
+  classification_label: string;
+  system_classification: string;
+  manually_classified: boolean;
+  classification_reason: string | null;
+  rule: string;
+  reason: string;
+  related_ids: string[];
+  prior_period: boolean;
+  long_outstanding: boolean;
+  age_days: number;
+  status: ExceptionStatus;
+  resolution_reason: string | null;
+  bank_account: { id: string; bank_name: string; account_name: string; account_number: string };
+  period_start: string;
+  period_end: string;
+  reconciliation_status: Reconciliation["status"];
+  notes?: { id: string; body: string; author: string | null; created_at: string }[];
+}
+
+export interface ReconMeta {
+  classifications: { code: string; label: string; manual_only: boolean }[];
+  rules: { code: string; label: string }[];
 }

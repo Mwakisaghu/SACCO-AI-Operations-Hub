@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     max_import_rows: int = Field(default=200_000, ge=100)
     max_pdf_pages: int = Field(default=200, ge=1, le=2000)
 
+    # Background jobs (operation runs). background: run in the API process after the response;
+    # worker: leave queued for `python -m app.cli run-worker`; inline: run during the request.
+    job_mode: Literal["background", "worker", "inline"] = "background"
+    job_stale_minutes: int = Field(default=30, ge=1)
+
     # OCR for scanned PDF statements. Default: local Tesseract (no data leaves the server).
     ocr_provider: Literal["tesseract", "disabled"] = "tesseract"
     ocr_language: str = "eng"

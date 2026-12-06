@@ -7,6 +7,9 @@
       Create the first platform administrator and organisation (all registered agents enabled). Password is read from
       BOOTSTRAP_PASSWORD or prompted for; it is never printed.
 
+  python -m app.cli run-worker [--once]
+      Execute queued operation runs (used when JOB_MODE=worker).
+
   python -m app.cli seed-sample
       Create a clearly labelled SAMPLE organisation with one synthetic user per role.
       Refuses to run when ENVIRONMENT=production.
@@ -114,6 +117,13 @@ def cmd_seed_sample(_args) -> None:
         print(f"  {role.value:20s} {email}")
 
 
+def cmd_worker(args) -> None:
+    from app.platform.jobs import worker_loop
+
+    n = worker_loop(once=args.once)
+    print(f"Processed {n} run(s).")
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="app.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -127,6 +137,9 @@ def main(argv=None) -> None:
     b.add_argument("--time-zone", default="Africa/Nairobi")
     b.set_defaults(fn=cmd_bootstrap)
     sub.add_parser("seed-sample").set_defaults(fn=cmd_seed_sample)
+    w = sub.add_parser("run-worker")
+    w.add_argument("--once", action="store_true", help="process queued runs, then exit")
+    w.set_defaults(fn=cmd_worker)
     args = p.parse_args(argv)
     args.fn(args)
 
