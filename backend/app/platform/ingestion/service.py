@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import Conflict, NotFound, ValidationFailed
-from app.platform.ingestion.files import detect_tabular
+from app.platform.ingestion.files import detect_file
 from app.platform.ingestion.mapping import (
     MappingConfig,
     ParsedRow,
@@ -29,6 +29,7 @@ from app.platform.services.settings_service import SettingsService
 from app.platform.storage import get_storage
 
 PREVIEW_ROWS = 15
+AUTO_MAP_FORMATS = {"mt940", "camt053", "ofx"}
 
 
 @dataclass
@@ -46,6 +47,7 @@ class IngestionService:
         self.ctx = ctx
         self.audit = AuditService(db)
         self.profiles = ProfileService(db, ctx)
+        self._table_cache: dict = {}
 
     # -- queries ------------------------------------------------------------------
     def get_batch(self, batch_id: uuid.UUID, agent_code: str, *, lock: bool = False) -> ImportBatch:
@@ -99,7 +101,7 @@ class IngestionService:
         schema = get_schema(target_schema)
         if schema.agent_code != agent_code:
             raise ValidationFailed("Schema does not belong to this agent")
-        detected = detect_tabular(filename, data)
+        detected = detect_file(filename, data)
         context = schema.resolve_context(self.db, self.ctx, context_input) if schema.resolve_context else {}
 
         sha = hashlib.sha256(data).hexdigest()
@@ -125,6 +127,12 @@ class IngestionService:
 
         table = self._read(batch, f, None)
         suggestion = suggest_mapping(table.headers, schema)
+        md = context.get("mapping_defaults") or {}  # e.g. a bank profile's date rules and extra skip patterns
+        if md:
+            suggestion = suggestion.model_copy(update={
+                **{k: v for k, v in md.items() if k in ("day_first", "date_format", "decimal_separator")},
+                "skip_row_patterns": list(dict.fromkeys(suggestion.skip_row_patterns + md.get("skip_row_patterns", []))),
+            })
         batch.table_meta = {**self._meta(table), "suggested_mapping": suggestion.model_dump()}
 
         profile = (self.profiles.get(profile_id) if profile_id
@@ -138,6 +146,9 @@ class IngestionService:
             else:
                 batch.status = "needs_mapping"
                 batch.profile_id = profile.id
+        elif f.detected_format in AUTO_MAP_FORMATS and not mapping_problems(suggestion, table.headers, schema):
+            # Structured statements (MT940, camt.053, OFX) have fixed fields: no manual mapping needed.
+            self._run(batch, f, schema, suggestion, None)
         else:
             batch.status = "needs_mapping"
         self.db.commit()
@@ -245,16 +256,25 @@ class IngestionService:
     def _read(self, batch: ImportBatch, f: UploadedFile, config: MappingConfig | None) -> RawTable:
         schema = get_schema(batch.target_schema)
         data = get_storage().read(f.storage_key)
-        return read_table(data, f.detected_format, known_aliases=set(schema.alias_index),
-                          sheet=config.sheet_name if config else None,
-                          header_row=config.header_row if config else None,
-                          max_rows=get_settings().max_import_rows)
+        alias_kinds = {a: (schema.field(fn).kind if schema.field(fn) else "text")
+                       for a, fn in schema.alias_index.items()}
+        cache_key = (f.id, config.sheet_name if config else None, config.header_row if config else None)
+        if self._table_cache.get("key") == cache_key:  # PDF/OCR parsing is expensive; reuse within a request
+            return self._table_cache["table"]
+        table = read_table(data, f.detected_format, known_aliases=set(schema.alias_index),
+                           sheet=config.sheet_name if config else None,
+                           header_row=config.header_row if config else None,
+                           max_rows=get_settings().max_import_rows, alias_kinds=alias_kinds,
+                           reader_options=batch.context.get("reader_options"))
+        self._table_cache = {"key": cache_key, "table": table}
+        return table
 
     @staticmethod
     def _meta(table: RawTable) -> dict:
         return {"sheet_name": table.sheet_name, "sheet_names": table.sheet_names, "header_row": table.header_row,
                 "headers": table.headers, "preamble": table.preamble,
-                "data_row_count": max(0, len(table.rows) - table.header_row - 1)}
+                "data_row_count": max(0, len(table.rows) - table.header_row - 1),
+                "statement": {k: v for k, v in table.meta.items() if k != "text_sample"} if table.meta else None}
 
 
 def _cell(v) -> str:

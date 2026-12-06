@@ -76,6 +76,7 @@ class AgentManifest:
     routers: tuple[APIRouter, ...] = ()
     models_module: str | None = None
     register_ingestion: Callable[[], None] | None = None
+    on_sync: Callable[..., None] | None = None  # agent reference data, run by sync-reference-data
 
     def validate(self) -> None:
         prefix = f"{self.code}."

@@ -43,6 +43,13 @@ class Settings(BaseSettings):
     storage_path: str = "./storage"
     max_upload_mb: int = Field(default=25, ge=1, le=200)
     max_import_rows: int = Field(default=200_000, ge=100)
+    max_pdf_pages: int = Field(default=200, ge=1, le=2000)
+
+    # OCR for scanned PDF statements. Default: local Tesseract (no data leaves the server).
+    ocr_provider: Literal["tesseract", "disabled"] = "tesseract"
+    ocr_language: str = "eng"
+    ocr_dpi: int = Field(default=300, ge=150, le=600)
+    ocr_page_timeout_seconds: int = Field(default=120, ge=10, le=600)
 
     # Claude (Phase 6). Optional: core reconciliation works without it.
     ai_enabled: bool = False

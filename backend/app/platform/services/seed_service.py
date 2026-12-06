@@ -49,3 +49,10 @@ def sync_reference_data(db: Session) -> None:
     for key in set(globals_) - set(defs):
         db.delete(globals_[key])
     db.flush()
+
+    from app.agents.registry import all_agents
+
+    for agent in all_agents():
+        if agent.on_sync:
+            agent.on_sync(db)
+    db.flush()

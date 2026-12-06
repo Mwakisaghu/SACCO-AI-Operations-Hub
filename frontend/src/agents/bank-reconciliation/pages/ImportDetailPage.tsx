@@ -14,6 +14,7 @@ import { useAuth } from "@/lib/auth";
 import { BR, PERM, type ImportDetail, type ImportRow, type MappingConfig, type Page, type TargetSchema } from "@/lib/types";
 import { cn, formatDateTime, formatMoney } from "@/lib/utils";
 import { BR_API, brPath } from "../api";
+import { StatementPanel } from "../components/StatementPanel";
 import { KIND_LABEL, STATUS_BADGE } from "./ImportCentrePage";
 
 const ROW_TABS = ["all", "rejected", "warning", "valid", "skipped"] as const;
@@ -213,6 +214,7 @@ export function ImportDetailPage() {
         {b.status === "discarded" && <Alert tone="warning" title="Discarded">Discarded {formatDateTime(b.discarded_at)} by {b.discarded_by}: {b.discard_reason}</Alert>}
         {editing && canImport && open ? <MappingPanel b={b} onDone={() => setEditing(false)} /> : null}
         {b.status === "needs_mapping" && !canImport && <Alert tone="info">This file is waiting for its columns to be mapped.</Alert>}
+        {!editing && <StatementPanel b={b} />}
         {b.report && !editing && <>
           <Balances b={b} />
           <ValidationReport report={b.report} onShowRows={setFocus} />

@@ -19,6 +19,8 @@ The web app listens on `WEB_PORT` (default 8080). **Put TLS in front of it** (Ca
 
 The backend container runs `alembic upgrade head` and `sync-reference-data` on start. Set `RUN_MIGRATIONS=false` to run migrations as a separate release step instead.
 
+OCR for scanned PDF statements uses **Tesseract, installed in the backend image** (`tesseract-ocr`, English). Settings: `OCR_PROVIDER` (`tesseract` or `disabled`), `OCR_LANGUAGE`, `OCR_DPI` and `OCR_PAGE_TIMEOUT_SECONDS`. Document data never leaves the server. For other languages, add the matching `tesseract-ocr-<lang>` package to the Dockerfile.
+
 The AI assistant is off by default (`AI_ENABLED=false`). All reconciliation functions work without it.
 
 ### Backup

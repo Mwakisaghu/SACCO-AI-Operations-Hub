@@ -4,7 +4,7 @@ A SaaS or self-hosted platform where SACCO staff choose an operation, upload the
 
 **First agent: Bank Reconciliation.** It matches bank statements to the cashbook, investigates exceptions and produces the reconciliation statement and schedules. A deterministic engine computes every figure, and Claude explains but is **never the source of truth for any figure**.
 
-> **Status: Bank Reconciliation Phase 2 of 8 complete** (imports, Mapping Studio, validation), on a platform restructured for multiple agents. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: Bank Reconciliation Phase 3 of 8 complete** (imports in Excel/CSV/TXT, PDF with OCR, MT940, camt.053, OFX and XML; Mapping Studio; validation and balance proofs; NCBA/KCB/Co-op/Equity profiles, **unverified**). Loan Repayment Reconciliation is the confirmed second agent. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Repository layout
 
@@ -23,12 +23,13 @@ samples/                synthetic demo files (clearly labelled)
 |---|---|
 | Frontend | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, shadcn/ui-style components (Radix), React Router 7, TanStack Query 5, React Hook Form + Zod 4 |
 | Backend | Python 3.12+, FastAPI, SQLAlchemy 2, Alembic, Pydantic 2, PostgreSQL 16, Decimal arithmetic, openpyxl, xlrd |
-| Later phases | pdfplumber/PyMuPDF, OCR provider, MT940/CAMT/OFX readers, Anthropic Claude API |
+| Statements | pdfplumber + layout engine, Tesseract OCR (pypdfium2 rendering), native MT940 / camt.053 / OFX parsers, defusedxml |
+| Later phases | Anthropic Claude API, Excel/PDF reporting |
 | Ops | Docker, Docker Compose, nginx, structured JSON logging, pytest, Vitest |
 
 ## Quick start (development)
 
-Requirements: Python 3.12+, Node 22+, PostgreSQL 16.
+Requirements: Python 3.12+, Node 22+, PostgreSQL 16, Tesseract OCR (optional locally; included in the Docker image).
 
 ```bash
 createdb sacco_recon && createdb sacco_recon_test
@@ -62,6 +63,9 @@ See [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-the-agent-contract). In sh
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): platform/agent architecture, Phase 1 review, ingestion, tenancy, roles, risks
 - [docs/ROADMAP.md](docs/ROADMAP.md): phases and future agents
+- [docs/BANK_PROFILES.md](docs/BANK_PROFILES.md): formats, bank profiles, **validation status and limitations**
+- [docs/BUSINESS_CENTRAL_CASHBOOK.md](docs/BUSINESS_CENTRAL_CASHBOOK.md): Business Central export and mapping
+- [docs/agents/LOAN_REPAYMENT_RECONCILIATION.md](docs/agents/LOAN_REPAYMENT_RECONCILIATION.md): second agent scope
 - [docs/DECISIONS.md](docs/DECISIONS.md): technical decisions
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): self-hosted, cloud, backup and restore
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) · [CHANGELOG.md](CHANGELOG.md)

@@ -11,7 +11,7 @@ import {
   Table, TBody, TD, TH, THead, TR,
 } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
-import { BR, type BankAccount, type ImportBatch, type ImportKind, type Page } from "@/lib/types";
+import { BR, type BankAccount, type BankProfile, type ImportBatch, type ImportKind, type Page } from "@/lib/types";
 import { formatDateTime, formatMoney, parseMoneyInput } from "@/lib/utils";
 import { BR_API, brPath } from "../api";
 
@@ -33,6 +33,7 @@ export const uploadSchema = z.object({
   period_end: z.string().min(1, "Required"),
   opening_balance: optionalMoney,
   closing_balance: optionalMoney,
+  bank_profile: z.string(),
 }).refine((v) => !v.period_start || !v.period_end || v.period_start <= v.period_end, {
   path: ["period_end"], message: "The end date must be on or after the start date",
 });
@@ -56,16 +57,18 @@ function UploadCard({ accounts }: { accounts: BankAccount[] }) {
   const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<UploadValues>({
     resolver: zodResolver(uploadSchema),
     defaultValues: { kind: "bank_statement", bank_account_id: accounts.length === 1 ? accounts[0].id : "",
-      period_start: lm.start, period_end: lm.end, opening_balance: "", closing_balance: "" },
+      period_start: lm.start, period_end: lm.end, opening_balance: "", closing_balance: "", bank_profile: "" },
   });
   const kind = watch("kind");
   const acct = accounts.find((a) => a.id === watch("bank_account_id"));
+  const profiles = useQuery({ queryKey: ["bank-profiles"], queryFn: () => api.get<BankProfile[]>(`${BR_API}/bank-profiles`) });
+  const defaultProfile = profiles.data?.find((p) => p.bank_code === (acct?.bank_code ?? "OTHER"))?.code ?? "generic";
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Upload a file</CardTitle>
-        <CardDescription>Excel (.xlsx, .xls) or CSV. Files are checked, mapped and validated before anything is accepted. PDF, MT940, XML and OFX statements arrive in Phase 3.</CardDescription>
+        <CardDescription>Excel, CSV or TXT; PDF (scanned pages are read with OCR); MT940; ISO 20022 camt.053 or other XML; OFX/QFX. Files are checked, mapped and validated before anything is accepted.</CardDescription>
       </CardHeader>
       <CardContent>
         <form noValidate className="space-y-4" onSubmit={handleSubmit(async (v) => {
@@ -78,6 +81,7 @@ function UploadCard({ accounts }: { accounts: BankAccount[] }) {
           form.set("period_end", v.period_end);
           if (v.opening_balance) form.set("opening_balance", parseMoneyInput(v.opening_balance)!);
           if (v.closing_balance) form.set("closing_balance", parseMoneyInput(v.closing_balance)!);
+          if (v.kind === "bank_statement" && v.bank_profile) form.set("bank_profile", v.bank_profile);
           form.set("file", file);
           try {
             const b = await api.upload<ImportBatch>(`${BR_API}/imports`, form);
@@ -117,8 +121,18 @@ function UploadCard({ accounts }: { accounts: BankAccount[] }) {
               <Input id="closing_balance" inputMode="decimal" className="num text-right" {...register("closing_balance")} />
             </Field>
           </div>
-          <Field label="File" htmlFor="file" error={fileError ?? undefined} hint="Maximum 25 MB. Macro-enabled workbooks are refused.">
-            <Input id="file" type="file" accept=".csv,.txt,.xlsx,.xls" className="h-auto py-1.5"
+          {kind === "bank_statement" && (
+            <Field label="Bank profile" htmlFor="bank_profile"
+              hint={profiles.data?.find((p) => p.code === (watch("bank_profile") || defaultProfile))?.validation_status === "unverified"
+                ? "Unverified profile: not yet tested against real statements from this bank. The balance checks decide whether the file was read correctly." : undefined}>
+              <NativeSelect id="bank_profile" {...register("bank_profile")}>
+                <option value="">Account's bank ({profiles.data?.find((p) => p.code === defaultProfile)?.name ?? "generic"})</option>
+                {profiles.data?.map((p) => <option key={p.code} value={p.code}>{p.name} v{p.version}{p.validation_status === "unverified" ? " (unverified)" : ""}</option>)}
+              </NativeSelect>
+            </Field>
+          )}
+          <Field label="File" htmlFor="file" error={fileError ?? undefined} hint="Maximum 25 MB. Macro-enabled workbooks are refused. Structured statements (MT940, camt.053, OFX) need no column mapping.">
+            <Input id="file" type="file" accept=".csv,.txt,.xlsx,.xls,.pdf,.xml,.sta,.mt940,.940,.fin,.ofx,.qfx" className="h-auto py-1.5"
               onChange={(e) => { setFile(e.target.files?.[0] ?? null); setFileError(null); }} />
           </Field>
           <div className="flex flex-wrap items-center justify-between gap-3">

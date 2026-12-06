@@ -1,0 +1,11 @@
+Entry No.,Posting Date,Document Type,Document No.,Bank Account No.,Description,Amount,Debit Amount,Credit Amount,External Document No.,Reversed
+5101,02/10/2026,Payment,RCPT-0921,NCBA-OPS,Cash banked Westlands,350000.,350000.,,DEP2610001,No
+5102,04/10/2026,Payment,PV-1188,NCBA-OPS,Office supplies Ltd cheque,-45600.,,45600.,CHQ004512,No
+5103,07/10/2026,Payment,RCPT-0930,NCBA-OPS,Paybill loan repayments,128450.,128450.,,MPS8KX21Q,No
+5104,10/10/2026,Payment,PV-1201,NCBA-OPS,October salaries,-412000.,,412000.,EFT77120,No
+5105,12/10/2026,Payment,PV-1205,NCBA-OPS,Duplicate posting (reversed),-9900.,,9900.,,Yes
+5106,12/10/2026,Payment,PV-1205,NCBA-OPS,Reversal of PV-1205,9900.,9900.,,,Yes
+5107,18/10/2026,Payment,RCPT-0955,NCBA-OPS,Cash banked Thika,215000.,215000.,,DEP2610002,No
+5108,22/10/2026,Payment,PV-1215,NCBA-OPS,Insurance premium October,-18750.,,18750.,STO3301,No
+5109,29/10/2026,Payment,PV-1230,NCBA-OPS,Cheque 004530 Security services,-27500.,,27500.,CHQ004530,No
+5110,30/10/2026,Payment,RCPT-0978,NCBA-OPS,Cash banked Nyeri (in transit),49750.,49750.,,DEP2610003,No

@@ -42,6 +42,8 @@ def batch_out(db, b: ImportBatch, *, detail: bool = False, svc: IngestionService
         "summary": b.summary, "blocking": (b.report or {}).get("blocking"),
         "error_count": (b.report or {}).get("error_count"), "warning_count": (b.report or {}).get("warning_count"),
         "profile_id": str(b.profile_id) if b.profile_id else None,
+        "bank_profile": b.context.get("bank_profile"),
+        "statement": (b.table_meta or {}).get("statement"),
         "created_at": b.created_at.isoformat(), "created_by": names.get(b.created_by),
         "accepted_at": b.accepted_at.isoformat() if b.accepted_at else None, "accepted_by": names.get(b.accepted_by),
         "discarded_at": b.discarded_at.isoformat() if b.discarded_at else None,
@@ -63,14 +65,15 @@ async def upload(ctx: Import, db: DB, kind: Annotated[Kind, Form()], bank_accoun
                  file: Annotated[UploadFile, File()],
                  opening_balance: Annotated[str | None, Form()] = None,
                  closing_balance: Annotated[str | None, Form()] = None,
-                 profile_id: Annotated[uuid.UUID | None, Form()] = None):
+                 profile_id: Annotated[uuid.UUID | None, Form()] = None,
+                 bank_profile: Annotated[str | None, Form(max_length=50)] = None):
     data = await read_limited(file)
     svc = IngestionService(db, ctx)
     b = svc.upload(agent_code=AGENT, target_schema=SCHEMA[kind], filename=file.filename or "upload",
                    content_type=file.content_type, data=data, profile_id=profile_id,
                    context_input={"bank_account_id": bank_account_id, "period_start": period_start,
                                   "period_end": period_end, "opening_balance": opening_balance,
-                                  "closing_balance": closing_balance})
+                                  "closing_balance": closing_balance, "bank_profile": bank_profile})
     return batch_out(db, b, detail=True, svc=svc)
 
 

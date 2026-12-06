@@ -7,6 +7,7 @@ statement title...) are kept for display and validation.
 """
 
 import csv
+import re
 import io
 from dataclasses import dataclass, field
 
@@ -26,6 +27,7 @@ class RawTable:
     header_row: int                        # 0-based index into rows
     headers: list[str]                     # de-duplicated header labels
     sheet_names: list[str] = field(default_factory=list)
+    meta: dict = field(default_factory=dict)  # statement metadata from structured/PDF readers
 
     @property
     def preamble(self) -> list[str]:
@@ -49,8 +51,56 @@ def _decode(data: bytes) -> str:
     return data.decode("cp1252", errors="replace")  # common for Windows exports
 
 
-def read_csv(data: bytes, delimiter: str | None = None) -> list[list]:
+def read_fixed_width(text: str) -> list[list]:
+    """Split a fixed-width text report into columns at character positions that are blank on (almost) every
+    non-empty line. Used for TXT exports that have no delimiter."""
+    lines = [ln.rstrip("\n\r") for ln in text.splitlines()]
+    body = [ln for ln in lines if ln.strip()]
+    if not body:
+        return []
+    width = max(len(ln) for ln in body)
+    # Column gaps are computed from table-like lines only (3+ segments separated by 2+ spaces), so titles and
+    # preamble text above the table do not hide the gaps.
+    table_like = [ln for ln in body if len(re.split(r"\s{2,}", ln.strip())) >= 3]
+    padded = [ln.ljust(width) for ln in (table_like if len(table_like) >= 2 else body)]
+    blank = [sum(1 for ln in padded if ln[i] == " ") >= 0.95 * len(padded) for i in range(width)]
+    cuts, i = [], 0
+    while i < width:
+        if blank[i]:
+            j = i
+            while j < width and blank[j]:
+                j += 1
+            if j - i >= 2 and i > 0:
+                cuts.append((i, j))
+            i = j
+        else:
+            i += 1
+    bounds, start = [], 0
+    for a, b in cuts:
+        bounds.append((start, a))
+        start = b
+    bounds.append((start, width))
+    return [[ln.ljust(width)[a:b].strip() or None for a, b in bounds] if ln.strip() else [] for ln in lines]
+
+
+def _looks_fixed_width(lines: list[str]) -> bool:
+    """Delimited files have a consistent delimiter count on most lines; fixed-width reports do not (commas
+    appear only inside amounts) but do have aligned runs of spaces."""
+    if len(lines) < 2:
+        return False
+    for d in (",", ";", "\t", "|"):
+        nonzero = [ln.count(d) for ln in lines if ln.count(d)]
+        if len(nonzero) >= 0.8 * len(lines) and max(set(nonzero), key=nonzero.count) >= 1 and \
+                nonzero.count(max(set(nonzero), key=nonzero.count)) >= 0.8 * len(nonzero):
+            return False
+    multi = [ln for ln in lines if len(re.split(r"\s{2,}", ln.strip())) >= 3]
+    return len(multi) >= 0.5 * len(lines)
+
+
+def read_csv(data: bytes, delimiter: str | None = None, *, allow_fixed_width: bool = False) -> list[list]:
     text = _decode(data)
+    if allow_fixed_width and delimiter is None and _looks_fixed_width([ln for ln in text.splitlines()[:300] if ln.strip()]):
+        return read_fixed_width(text)
     if delimiter is None:
         sample = text[:20000]
         try:
@@ -145,10 +195,20 @@ def dedupe_headers(raw: list) -> list[str]:
 
 
 def read_table(data: bytes, fmt: str, *, known_aliases: set[str], sheet: str | None = None,
-               header_row: int | None = None, max_rows: int = 200_000) -> RawTable:
+               header_row: int | None = None, max_rows: int = 200_000, alias_kinds: dict[str, str] | None = None,
+               reader_options: dict | None = None) -> RawTable:
+    opts = reader_options or {}
+    if fmt in ("mt940", "camt053", "ofx", "xml", "pdf"):
+        table = _read_statement(data, fmt, alias_kinds or {a: "text" for a in known_aliases}, opts)
+        if header_row is not None and header_row != table.header_row and header_row < len(table.rows):
+            table.header_row = header_row
+            table.headers = dedupe_headers(table.rows[header_row])
+        if len(table.rows) > max_rows:
+            raise ValidationFailed(f"The file has {len(table.rows):,} rows; the limit is {max_rows:,}")
+        return table
     try:
         if fmt in ("csv", "txt"):
-            rows, sheet_name, names = read_csv(data), None, []
+            rows, sheet_name, names = read_csv(data, allow_fixed_width=(fmt == "txt")), None, []
         elif fmt == "xlsx":
             rows, sheet_name, names = read_xlsx(data, sheet)
         elif fmt == "xls":
@@ -175,3 +235,22 @@ def read_table(data: bytes, fmt: str, *, known_aliases: set[str], sheet: str | N
             len(r) < len(headers) or is_blank(r[len(headers) - 1]) for r in rows[hdr + 1:]):
         headers.pop()
     return RawTable(sheet_name=sheet_name, rows=rows, header_row=hdr, headers=headers, sheet_names=names)
+
+
+def _read_statement(data: bytes, fmt: str, alias_kinds: dict[str, str], opts: dict) -> RawTable:
+    from app.platform.ingestion.statements import camt, mt940, ofx, pdf, xmlgeneric
+
+    try:
+        if fmt == "mt940":
+            return mt940.parse_mt940(_decode(data), field86_reference_regex=opts.get("mt940_field86_reference_regex"))
+        if fmt == "camt053":
+            return camt.parse_camt053(data)
+        if fmt == "ofx":
+            return ofx.parse_ofx(_decode(data))
+        if fmt == "xml":
+            return xmlgeneric.parse_generic_xml(data)
+        return pdf.parse_pdf(data, alias_kinds)
+    except ValidationFailed:
+        raise
+    except Exception as exc:  # noqa: BLE001 - any parser failure means a malformed file
+        raise ValidationFailed(f"The {fmt.upper()} file could not be read: {exc}") from exc
