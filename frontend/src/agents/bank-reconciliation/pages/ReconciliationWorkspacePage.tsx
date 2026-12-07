@@ -17,9 +17,10 @@ import {
 } from "../components/recon";
 import { ReconciliationAi } from "../components/ReconciliationAi";
 import { ReconciliationStatement } from "../components/ReconciliationStatement";
+import { ReportsPanel } from "../components/Reports";
 import { RECON_STATUS } from "./ReconciliationsPage";
 
-type Tab = "matches" | "unmatched" | "exceptions" | "reconciliation" | "ai" | "history";
+type Tab = "matches" | "unmatched" | "exceptions" | "reconciliation" | "ai" | "reports" | "history";
 
 function TxnLines({ txns }: { txns: ReconTxn[] }) {
   return (
@@ -357,6 +358,7 @@ export function ReconciliationWorkspacePage() {
             { value: "matches", label: "Matches" }, { value: "unmatched", label: "Unmatched" },
             { value: "exceptions", label: "Exceptions" }, { value: "reconciliation", label: "Reconciliation" },
             ...(can(PERM.AI_USE) ? [{ value: "ai" as const, label: <span className="inline-flex items-center gap-1"><Sparkles className="h-3.5 w-3.5" />AI assistance</span> }] : []),
+            ...(can(BR.REPORT_VIEW) ? [{ value: "reports" as const, label: "Reports" }] : []),
             { value: "history", label: <span className="inline-flex items-center gap-1"><History className="h-3.5 w-3.5" />Run history</span> }]} />
           {runId && tab === "matches" && <MatchesTab rec={rec} runId={runId} readOnly={readOnly} />}
           {runId && tab === "unmatched" && <UnmatchedTab rec={rec} runId={runId} readOnly={readOnly} />}
@@ -365,6 +367,7 @@ export function ReconciliationWorkspacePage() {
               emptyText="No open exceptions" />)}
           {tab === "reconciliation" && <ReconciliationStatement rec={rec} />}
           {tab === "ai" && <ReconciliationAi rec={rec} />}
+          {tab === "reports" && <ReportsPanel rec={rec} />}
           {tab === "history" && <HistoryTab rec={rec} viewing={runId ?? ""} onView={(rid) => { setViewRun(rid === run.id ? null : rid); setTab("matches"); }} />}
           {meta.isError && <Alert tone="warning">Could not load classification labels.</Alert>}
         </>

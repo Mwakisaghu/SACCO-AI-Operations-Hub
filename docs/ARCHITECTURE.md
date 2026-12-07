@@ -48,7 +48,7 @@ Nothing that worked was discarded. Tables and data are unchanged apart from the 
 │ Identity & sessions · Organisations & tenancy · RBAC · Audit · Settings         │
 │ Agent registry & enablement · Storage · Ingestion (detect → read → map →        │
 │ validate → accept) · Mapping profiles · Notifications (console)                 │
-│ Operation runs + job runner · AI layer · Planned: deliverables/reports          │
+│ Operation runs + job runner · AI layer · Deliverables (reports, checksums)      │
 ├────────────────────────────── AGENTS (app/agents/*) ───────────────────────────┤
 │ bank_reconciliation/                                                           │
 │   manifest.py     permissions, role grants, settings, routers, models, schemas  │
@@ -115,7 +115,7 @@ Every agent follows the same user flow, and the platform provides the parts in *
 | **Ingestion framework** (upload safety, CSV/XLSX/XLS readers, Decimal and date parsing, mapping, versioned profiles, validation report, row preservation) | ✅ Built | The most reused component: loan repayment files, member files and GL extracts all go through it |
 | Operation runs (`operation_runs`: agent, organisation, status, configuration snapshot, inputs, outputs) | ✅ Built (Phase 4) | Immutable once finished |
 | Background job runner (progress, stale recovery) | ✅ Built (Phase 4) | PostgreSQL-backed; optional worker process |
-| Deliverables framework (generated files: type, run, storage key, checksum, download audit) | Planned: Phase 7 | Built with the reconciliation workbook and PDFs |
+| Deliverables framework (generated files: type, subject, storage key, checksum, download audit, out-of-date fingerprint) | ✅ Built (v0.8) | See [REPORTS.md](REPORTS.md). Reused by every agent that produces files |
 | **AI layer** (provider interface, agent AI tasks, read-only context, guardrails, `ai_analyses`, switches) | ✅ Built (v0.5 foundation; v0.7 questions, conversations, amount checks, staleness, token limit, usage) | See [AI_INTEGRATION.md](AI_INTEGRATION.md) |
 | Approval workflow | **Not planned** (D-058) | Not needed for the Excel-replacement goal. Permission checks on every endpoint make it possible to add later |
 | Notifications (email/SMTP, in-app) | Console only | SMTP needed before go-live |
@@ -188,7 +188,7 @@ runs them, and persists the result as a new run through the platform job runner
 
 ## 9. Data model
 
-**Platform:** `organisations`, `users`, `roles`, `permissions`, `role_permissions`, `user_organisations`, `user_sessions`, `password_reset_tokens`, `audit_logs`, `system_settings`, `organisation_agents`, `uploaded_files`, `import_profiles`, `import_batches`, `import_rows`, `operation_runs`, `ai_analyses`.
+**Platform:** `organisations`, `users`, `roles`, `permissions`, `role_permissions`, `user_organisations`, `user_sessions`, `password_reset_tokens`, `audit_logs`, `system_settings`, `organisation_agents`, `uploaded_files`, `import_profiles`, `import_batches`, `import_rows`, `operation_runs`, `ai_analyses`, `generated_reports`.
 
 **Bank Reconciliation agent:** `bank_accounts`, `cashbook_accounts`, `bank_profiles`, `bank_statements`, `cashbook_extracts`, `bank_transactions`, `cashbook_transactions`, `reconciliations`, `reconciliation_runs`, `reconciliation_matches`, `match_items`, `match_evidence`, `exceptions`, `investigation_notes`, `adjustments`, `supporting_documents`, `reconciliation_completions`. No `approvals` table (D-058).
 

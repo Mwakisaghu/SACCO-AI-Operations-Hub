@@ -21,3 +21,5 @@ pypdfium2==5.14.0
 pytesseract==0.3.13
 defusedxml==0.7.1
 anthropic==2.17.0
+# Reports (Phase 7): PDF generation, pure Python (Pillow and charset-normalizer already come with pdfplumber)
+reportlab==5.0.1

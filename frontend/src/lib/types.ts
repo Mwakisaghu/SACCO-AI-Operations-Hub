@@ -127,6 +127,7 @@ export const BR = {
   ADJUST: "bank_reconciliation.adjustment.manage",
   COMPLETE: "bank_reconciliation.complete",
   REPORT_VIEW: "bank_reconciliation.report.view",
+  REPORT_GENERATE: "bank_reconciliation.report.generate",
 } as const;
 
 export interface AgentInfo {
@@ -506,4 +507,30 @@ export interface SupportingDoc {
 export interface CompletionEvent {
   id: string; action: "completed" | "reopened"; reason: string | null; actor: string | null; at: string;
   adjusted_bank: string | null; adjusted_cashbook: string | null; difference: string | null;
+}
+
+/* Phase 7: reports and Business Central outputs ---------------------------------------------------- */
+export type ReportKind = "reconciliation_workbook" | "reconciliation_statement_pdf" | "exception_report_pdf" | "bc_general_journal";
+
+export interface GeneratedReport {
+  id: string; kind: ReportKind; kind_label: string; file_name: string; content_type: string; size_bytes: number; sha256: string;
+  created_at: string | null; created_by: string | null; reconciliation_id: string; period_start: string; period_end: string;
+  bank_account_id: string; out_of_date: boolean | null;
+  summary: {
+    status?: string; balanced?: boolean; difference?: string; open_items?: number; matched?: number; ai_commentary_included?: boolean;
+    lines?: number; total?: string; warnings?: string[]; previously_exported?: string[];
+    by_category?: Record<string, { lines: number; total: string }>;
+    excluded?: { component: string; reason: string; count: number; total: string }[];
+  };
+  parameters: Record<string, unknown>;
+}
+
+export interface JournalOptionsInput {
+  bc_bank_account_no: string; offset_accounts: Record<string, string>; document_no_prefix: string;
+  posting_date: "transaction" | "period_end"; columns: string[]; template_name: string; batch_name: string; file_format: "xlsx" | "csv";
+}
+
+export interface JournalDefaults {
+  defaults: JournalOptionsInput; all_columns: string[]; categories: Record<string, string>; completed: boolean;
+  candidate_lines: number; from_previous_export: boolean;
 }
