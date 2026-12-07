@@ -37,7 +37,7 @@ samples/                synthetic demo files (clearly labelled)
 
 ## Quick start (development, with Neon)
 
-Requirements: Python 3.12–3.14 (3.13 recommended; 3.15 is not supported yet), Node 22.12+ (see `frontend/.nvmrc`), a Neon project (or any PostgreSQL
+Requirements: Python 3.12–3.14 (3.13 recommended; 3.15 is not supported yet), Node 22.22.2+ in the 22.x line, 24.15.0+ in the 24.x line, or 26+ (see `frontend/.nvmrc`), a Neon project (or any PostgreSQL
 16), and Tesseract OCR (optional locally; included in the Docker image).
 
 1. In Neon, create the databases `sacco_recon` and `sacco_recon_test`, and copy the connection
