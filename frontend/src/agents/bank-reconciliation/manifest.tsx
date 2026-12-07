@@ -1,5 +1,4 @@
 import { Banknote, Bot, ClipboardCheck, FileBarChart, FileUp, Landmark, TriangleAlert } from "lucide-react";
-import { PlannedModulePage } from "@/pages/PlannedModulePage";
 import { BR } from "@/lib/types";
 import type { AgentUiManifest } from "../types";
 import { BR_SLUG } from "./api";
@@ -11,6 +10,7 @@ import { ImportDetailPage } from "./pages/ImportDetailPage";
 import { ExceptionCentrePage } from "./pages/ExceptionCentrePage";
 import { ReconciliationsPage } from "./pages/ReconciliationsPage";
 import { ReconciliationWorkspacePage } from "./pages/ReconciliationWorkspacePage";
+import { ReportsPage } from "./pages/ReportsPage";
 
 export const bankReconciliationUi: AgentUiManifest = {
   code: "bank_reconciliation",
@@ -32,7 +32,7 @@ export const bankReconciliationUi: AgentUiManifest = {
     { path: "reconciliations", element: <ReconciliationsPage /> },
     { path: "reconciliations/:id", element: <ReconciliationWorkspacePage /> },
     { path: "exceptions", element: <ExceptionCentrePage /> },
-    { path: "reports", element: <PlannedModulePage title="Reports" phase="Phase 7" description="Excel reconciliation workbooks, PDF reconciliation statements, exception reports and supporting schedules." /> },
+    { path: "reports", element: <ReportsPage />, perm: BR.REPORT_VIEW },
     { path: "ai", element: <AiAssistantPage />, perm: "ai.use" },
   ],
 };

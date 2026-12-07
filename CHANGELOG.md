@@ -2,6 +2,20 @@
 
 All notable changes are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: SemVer.
 
+## [0.8.0] — 2026-12-07 — Phase 7: Reports and Business Central outputs
+
+### Added
+- **Excel reconciliation workbook**, 13 sheets (01_Summary … 13_Audit_Log), each with the standard header (organisation, bank, account, currency, period, preparation date, run ID, preparation status, review and approval status). Amounts are numbers; dates are dates; text is protected against formula injection.
+- **PDF reconciliation statement**: bank and cashbook sides with every reconciling item, the difference, blockers, a summary, optional AI commentary (labelled) and a paper sign-off block using the organisation's preparer and reviewer titles. Page x of y and run ID on every page.
+- **PDF exception report** (landscape): open items by classification with counts and totals, then each group with ages, flags, adjustments and the latest note; resolved items last.
+- **Business Central general journal** (Excel with a Read me sheet, or CSV) for accepted bank charges, direct debits, direct credits and cashbook corrections; completed reconciliations only; configurable columns, document numbers, balancing accounts and posting dates; repeated exports warned. **Never posted.**
+- **Deliverables framework**: every file stored with its SHA-256, immutable history, checksum re-checked on download, generation and downloads audited, "out of date" marker.
+- Reports for drafts are marked DRAFT in the file name, every sheet and every PDF page.
+- UI: a **Reports** tab in the reconciliation workspace and a working **Reports** page (generate, journal dialog, history across the organisation).
+- API: `POST/GET /reconciliations/{id}/reports`, `GET /reconciliations/{id}/reports/journal-defaults`, `GET /reports`, `GET /reports/{id}/download`.
+- Migration `0008` adds `generated_reports` with an immutability trigger.
+- Dependency: `reportlab==5.0.1` (pure Python).
+
 ## [0.7.0] — 2026-12-07 — Phase 6: AI assistance
 
 ### Added

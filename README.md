@@ -4,12 +4,13 @@ A SaaS or self-hosted platform that replaces repetitive Excel-based SACCO proces
 
 **First agent: Bank Reconciliation.** It matches bank statements to the cashbook, investigates exceptions and produces the reconciliation statement and schedules. A deterministic engine computes every figure, and Claude explains but is **never the source of truth for any figure**.
 
-> **Status: v0.7.0.** Bank Reconciliation Phases 1–6 are complete:
+> **Status: v0.8.0.** Bank Reconciliation Phases 1–7 are complete:
 > - imports: Excel, CSV, TXT, PDF with OCR, MT940, camt.053, OFX and XML
 > - NCBA, KCB, Co-op and Equity profiles, all **unverified**
 > - the deterministic matching engine and the Exception Centre
 > - the reconciliation calculation (adjusted balances and difference), adjustments with evidence, supporting documents, and mark complete / reopen
 > - AI assistance (optional, off by default): reconciliation summary, management commentary, long-outstanding analysis and questions, always beside the engine's own figures
+> - reports: the 13-sheet Excel workbook, PDF statement and exception report, and Business Central general journal files for accepted adjustments (never posted). See [docs/REPORTS.md](docs/REPORTS.md)
 >
 > v0.5 adds: two roles with no approval stages; Neon-ready database configuration; the AI layer foundation, with "Explain this exception". Loan Repayment (check-off) Reconciliation is the confirmed second agent. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -29,7 +30,7 @@ samples/                synthetic demo files (clearly labelled)
 | Layer | Technology |
 |---|---|
 | Frontend | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, shadcn/ui-style components (Radix), React Router 7, TanStack Query 5, React Hook Form + Zod 4 |
-| Backend | Python 3.12–3.14, FastAPI, SQLAlchemy 2, Alembic, Pydantic 2, PostgreSQL 16, Decimal arithmetic, openpyxl, xlrd |
+| Backend | Python 3.12–3.14, FastAPI, SQLAlchemy 2, Alembic, Pydantic 2, PostgreSQL 16, Decimal arithmetic, openpyxl, xlrd, ReportLab (PDF) |
 | Statements | pdfplumber + layout engine, Tesseract OCR (pypdfium2 rendering), native MT940 / camt.053 / OFX parsers, defusedxml |
 | AI | Anthropic Claude (optional) behind a provider interface |
 | Later phases | Excel/PDF reporting, Business Central import templates |

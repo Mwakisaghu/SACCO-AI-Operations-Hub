@@ -20,7 +20,7 @@ MANIFEST = AgentManifest(
     summary="Match bank statements to the cashbook, investigate exceptions and produce the bank "
             "reconciliation statement with supporting schedules.",
     category="Finance",
-    version="0.7.0",
+    version="0.8.0",
     entry_permission=perms.P.VIEW,
     workflow=("Select bank account and period", "Upload statement and cashbook", "Validate", "Run matching",
               "Review exceptions", "Submit for approval", "Download reports"),
