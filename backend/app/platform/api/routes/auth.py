@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 
-from app.platform.api.deps import DB, CurrentUserDep, client_ip
 from app.core.config import get_settings
 from app.core.errors import AuthenticationFailed
+from app.core.rate_limit import limited
+from app.platform.api.deps import DB, CurrentUserDep, client_ip
 from app.platform.models import User
 from app.platform.schemas.auth import (
     ChangePasswordRequest,
@@ -44,7 +45,7 @@ def _token_response(response: Response, tokens: IssuedTokens) -> TokenOut:
                     user=me_out(tokens.user))
 
 
-@router.post("/login", response_model=TokenOut)
+@router.post("/login", response_model=TokenOut, dependencies=[Depends(limited("login"))])
 def login(body: LoginRequest, request: Request, response: Response, db: DB):
     tokens = AuthService(db).login(body.email, body.password, ip=client_ip(request),
                                    user_agent=request.headers.get("user-agent"))
@@ -76,12 +77,14 @@ def change_password(body: ChangePasswordRequest, current: CurrentUserDep, db: DB
     AuthService(db).change_password(current.user, body.current_password, body.new_password, current.actor)
 
 
-@router.post("/password-reset/request", status_code=status.HTTP_202_ACCEPTED)
+@router.post("/password-reset/request", status_code=status.HTTP_202_ACCEPTED,
+             dependencies=[Depends(limited("reset_request"))])
 def password_reset_request(body: ResetRequest, db: DB):
     AuthService(db).request_password_reset(body.email)
     return {"detail": "If an account exists for that email, a reset link has been sent."}
 
 
-@router.post("/password-reset/confirm", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/password-reset/confirm", status_code=status.HTTP_204_NO_CONTENT,
+             dependencies=[Depends(limited("reset_confirm"))])
 def password_reset_confirm(body: ResetConfirm, db: DB):
     AuthService(db).confirm_password_reset(body.token, body.new_password)

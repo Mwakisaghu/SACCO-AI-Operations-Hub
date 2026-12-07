@@ -1,9 +1,9 @@
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import create_engine, pool
 
 import app.platform.models  # noqa: F401  (registers platform tables)
+from alembic import context
 from app.agents.registry import import_agent_models
 from app.core.config import get_settings
 from app.db.base import Base

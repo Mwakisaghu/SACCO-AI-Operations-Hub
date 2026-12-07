@@ -9,7 +9,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.errors import Conflict, NotFound, ValidationFailed
+from app.core.errors import Conflict, Gone, NotFound, ValidationFailed
 from app.platform.ingestion.files import detect_file
 from app.platform.ingestion.mapping import (
     MappingConfig,
@@ -255,6 +255,8 @@ class IngestionService:
     # -- helpers ---------------------------------------------------------------------
     def _read(self, batch: ImportBatch, f: UploadedFile, config: MappingConfig | None) -> RawTable:
         schema = get_schema(batch.target_schema)
+        if f.purged_at:
+            raise Gone("The original file was deleted after the retention period and cannot be read again.")
         data = get_storage().read(f.storage_key)
         alias_kinds = {a: (schema.field(fn).kind if schema.field(fn) else "text")
                        for a, fn in schema.alias_index.items()}

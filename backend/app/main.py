@@ -2,7 +2,6 @@ import time
 import uuid
 
 import structlog
-
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,10 +9,10 @@ from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.agents.registry import all_agents
-from app.platform.api.routes import agents, ai, audit_settings, auth, health, mapping, organisations, users
 from app.core.config import get_settings
 from app.core.errors import DomainError
 from app.core.logging import configure_logging, get_logger
+from app.platform.api.routes import agents, ai, audit_settings, auth, health, mapping, organisations, users
 
 
 def create_app() -> FastAPI:
@@ -43,6 +42,10 @@ def create_app() -> FastAPI:
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+        if s.environment == "production":
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         if not request.url.path.startswith("/health"):
             log.info("request", method=request.method, path=request.url.path, status=response.status_code,
                      ms=round((time.perf_counter() - start) * 1000, 1), request_id=request_id)

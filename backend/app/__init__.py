@@ -1,6 +1,6 @@
 """SACCO AI Operations Hub — backend package."""
 
-__version__ = "0.8.0"
+__version__ = "1.0.0-rc.1"
 
 import sys as _sys
 

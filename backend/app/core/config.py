@@ -43,14 +43,26 @@ class Settings(BaseSettings):
     max_failed_logins: int = 5
     lockout_minutes: int = 15
     password_min_length: int = 10
+    # Per-address limit on sign-in and password-reset requests (0 switches it off). See core/rate_limit.py.
+    auth_rate_limit_per_minute: int = Field(default=20, ge=0, le=10_000)
     refresh_cookie_name: str = "sbr_refresh"
     cookie_secure: bool = False  # must be True behind HTTPS in production
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
 
-    # File storage (used from Phase 2)
-    storage_backend: Literal["local"] = "local"  # S3-compatible backend planned
+    # File storage: "local" (a directory or Docker volume) or "s3" (AWS S3 or any S3-compatible
+    # service such as MinIO, Wasabi, Cloudflare R2 or Ceph).
+    storage_backend: Literal["local", "s3"] = "local"
     storage_path: str = "./storage"
+    s3_bucket: str | None = None
+    s3_prefix: str = ""                       # optional key prefix, e.g. "sacco-hub/prod"
+    s3_region: str | None = None
+    s3_endpoint_url: str | None = None        # leave empty for AWS; set for MinIO, Wasabi, R2…
+    s3_access_key_id: str | None = None       # leave empty to use the standard AWS credential chain
+    s3_secret_access_key: str | None = None
+    s3_addressing_style: Literal["auto", "path", "virtual"] = "auto"   # MinIO usually needs "path"
+    s3_server_side_encryption: Literal["AES256", "aws:kms", "none"] = "AES256"
+    s3_kms_key_id: str | None = None
     max_upload_mb: int = Field(default=25, ge=1, le=200)
     max_import_rows: int = Field(default=200_000, ge=100)
     max_pdf_pages: int = Field(default=200, ge=1, le=2000)
@@ -74,10 +86,19 @@ class Settings(BaseSettings):
     ai_timeout_seconds: int = Field(default=60, ge=5, le=300)
     ai_max_output_tokens: int = Field(default=2000, ge=256, le=8000)
 
-    # Email delivery for password resets: "console" logs that a reset was issued
-    # (never the token itself outside development); "smtp" is configured later.
+    # Email delivery for password resets: "console" logs that a reset was issued (the link only
+    # outside production); "smtp" sends it through your mail server; "disabled" sends nothing.
     email_backend: Literal["console", "smtp", "disabled"] = "console"
     frontend_url: str = "http://localhost:5173"
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None              # e.g. no-reply@yoursacco.co.ke
+    smtp_from_name: str = "SACCO AI Operations Hub"
+    smtp_timeout_seconds: int = Field(default=15, ge=1, le=120)
+    smtp_ca_file: str | None = None           # CA bundle for a mail server with a private certificate
 
     @field_validator("database_url", "migration_database_url")
     @classmethod
@@ -99,6 +120,17 @@ class Settings(BaseSettings):
                 raise ValueError("COOKIE_SECURE must be true in production")
         if self.ai_enabled and not self.anthropic_api_key:
             raise ValueError("AI_ENABLED=true requires ANTHROPIC_API_KEY")
+        if self.storage_backend == "s3" and not self.s3_bucket:
+            raise ValueError("STORAGE_BACKEND=s3 requires S3_BUCKET")
+        if self.s3_server_side_encryption == "aws:kms" and self.storage_backend == "s3" and not self.s3_kms_key_id:
+            raise ValueError("S3_SERVER_SIDE_ENCRYPTION=aws:kms requires S3_KMS_KEY_ID")
+        if bool(self.s3_access_key_id) != bool(self.s3_secret_access_key):
+            raise ValueError("Set both S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, or neither")
+        if self.email_backend == "smtp" and not (self.smtp_host and self.smtp_from):
+            raise ValueError("EMAIL_BACKEND=smtp requires SMTP_HOST and SMTP_FROM")
+        if self.environment == "production" and self.email_backend == "smtp" and self.smtp_security == "none" \
+                and self.smtp_username:
+            raise ValueError("SMTP_SECURITY=none would send the SMTP password unencrypted; use starttls or ssl")
         return self
 
 

@@ -3,8 +3,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
-from app.platform.api.deps import DB, require
 from app.core.permissions import Perm
+from app.platform.api.deps import DB, require
 from app.platform.models import UserOrganisation
 from app.platform.schemas.org import MemberCreate, MemberCreated, MemberOut, MemberUpdate
 from app.platform.services.context import OrgContext

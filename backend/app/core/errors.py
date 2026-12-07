@@ -41,3 +41,10 @@ class ServiceUnavailable(DomainError):
 
     status_code = 503
     code = "service_unavailable"
+
+
+class Gone(DomainError):
+    """The thing existed but was deliberately removed (for example a file past its retention period)."""
+
+    status_code = 410
+    code = "gone"

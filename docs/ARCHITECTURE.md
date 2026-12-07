@@ -47,7 +47,7 @@ Nothing that worked was discarded. Tables and data are unchanged apart from the 
 ├────────────────────────────── PLATFORM (app/platform) ─────────────────────────┤
 │ Identity & sessions · Organisations & tenancy · RBAC · Audit · Settings         │
 │ Agent registry & enablement · Storage · Ingestion (detect → read → map →        │
-│ validate → accept) · Mapping profiles · Notifications (console)                 │
+│ validate → accept) · Mapping profiles · Email (SMTP) · Retention purge          │
 │ Operation runs + job runner · AI layer · Deliverables (reports, checksums)      │
 ├────────────────────────────── AGENTS (app/agents/*) ───────────────────────────┤
 │ bank_reconciliation/                                                           │
@@ -111,14 +111,14 @@ Every agent follows the same user flow, and the platform provides the parts in *
 |---|---|---|
 | Identity, tenancy, RBAC, audit, settings | ✅ Built | Needed by everything |
 | Agent registry, enablement, Operations Centre | ✅ Built (Phase 2) | Cheap now; retrofitting namespaced permissions, settings and URLs later is expensive |
-| Storage abstraction (local) | ✅ Built | Every agent uploads files. S3-compatible backend added when deploying to the cloud |
+| Storage abstraction (local and S3-compatible) | ✅ Built (S3 in v1.0) | Every agent uploads files. Server-side encryption on S3; retention purge for source files |
 | **Ingestion framework** (upload safety, CSV/XLSX/XLS readers, Decimal and date parsing, mapping, versioned profiles, validation report, row preservation) | ✅ Built | The most reused component: loan repayment files, member files and GL extracts all go through it |
 | Operation runs (`operation_runs`: agent, organisation, status, configuration snapshot, inputs, outputs) | ✅ Built (Phase 4) | Immutable once finished |
 | Background job runner (progress, stale recovery) | ✅ Built (Phase 4) | PostgreSQL-backed; optional worker process |
 | Deliverables framework (generated files: type, subject, storage key, checksum, download audit, out-of-date fingerprint) | ✅ Built (v0.8) | See [REPORTS.md](REPORTS.md). Reused by every agent that produces files |
 | **AI layer** (provider interface, agent AI tasks, read-only context, guardrails, `ai_analyses`, switches) | ✅ Built (v0.5 foundation; v0.7 questions, conversations, amount checks, staleness, token limit, usage) | See [AI_INTEGRATION.md](AI_INTEGRATION.md) |
 | Approval workflow | **Not planned** (D-058) | Not needed for the Excel-replacement goal. Permission checks on every endpoint make it possible to add later |
-| Notifications (email/SMTP, in-app) | Console only | SMTP needed before go-live |
+| Notifications (email) | ✅ SMTP (v1.0) | Password resets. In-app notifications when runs grow long enough to need them |
 
 ## 7. Ingestion framework (Phase 2)
 
@@ -206,4 +206,4 @@ Conventions: UUID keys, timestamps, soft delete on master data, `NUMERIC(20,2)` 
 | R6 | Shared Neon database is reached over the internet | Connection checks, recycling and timeouts; the test-database guard; the full test suite in CI. See [NEON.md](NEON.md) |
 | R7 | AI answers that are wrong or invented | Facts and hypotheses kept separate; cited ids checked; read-only context; AI only suggests and people act. See [AI_INTEGRATION.md](AI_INTEGRATION.md) |
 | R8 | Data protection (Kenya DPA 2019), especially when AI is enabled | Self-hosted option; AI off by default; minimised and masked context; every request stored for audit; organisation switch; configurable retention |
-| R9 | Docker images not built in this environment (no Docker daemon) | Compose files validated statically and the production entrypoint exercised. Image build is on the release checklist |
+| R9 | Docker Hub unreachable from the build environment | Images built and the stack run with stand-in base images; CI builds from the official images on every push |

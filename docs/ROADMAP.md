@@ -14,7 +14,7 @@ Goal: **replace repetitive Excel-based SACCO processes with specialised agents t
 | 5 Financial reconciliation | Decimal calculation engine (adjusted bank and cashbook balances, remaining difference), adjustments linked to exceptions and evidence, supporting-document attachments, **mark complete / reopen** (any user, audited; no approval stage) | Evidence-file safety (`platform/documents.py`) on the platform storage | ✅ Done (v0.6.0) |
 | 6 AI assistance | Reconciliation summary, management commentary, long-outstanding analysis, questions about a reconciliation (conversations), AI Assistant page | Questions and conversations as AI tasks, amount checks on answers, staleness markers, monthly token limit, **usage reporting** | ✅ Done (v0.7.0) |
 | 7 Reports and Business Central outputs | 13-sheet Excel workbook, PDF statement, PDF exception report, schedules; **Business Central import templates** (for example general journal lines for bank charges and direct credits; configurable columns; never posted automatically) | **Deliverables framework** (generated files, checksums, download audit, report history) | ✅ Done (v0.8.0) |
-| 8 Production readiness | Full scenario test matrix, user guides | Security review, SMTP notifications, S3-compatible storage, Docker image build + compose test, release checklist | Next |
+| 8 Production readiness | Full scenario test matrix, user and administrator guides, release checklist | Security review and fixes, **S3-compatible storage**, **SMTP email**, **retention purge**, Docker images built and Compose tested, CI audits | ✅ Done (v1.0.0-rc.1); final 1.0.0 after the release checklist's section C |
 
 ## Release 2+ — further agents (each reuses the platform)
 

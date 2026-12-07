@@ -3,8 +3,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app import __version__
-from app.platform.api.deps import DB
 from app.core.config import get_settings
+from app.platform.api.deps import DB
 
 router = APIRouter(tags=["health"])
 
@@ -26,7 +26,17 @@ def ready(db: DB):
     except Exception as exc:  # noqa: BLE001 - report any DB failure as not ready
         ok = False
         checks["database"] = {"status": "error", "error": exc.__class__.__name__}
+    try:
+        from app.platform.storage import get_storage
+
+        st = get_storage()
+        st.check()
+        checks["storage"] = {"status": "ok", "backend": st.name}
+    except Exception as exc:  # noqa: BLE001 - report any storage failure as not ready
+        ok = False
+        checks["storage"] = {"status": "error", "error": exc.__class__.__name__}
     s = get_settings()
+    checks["email"] = {"backend": s.email_backend}
     checks["ai"] = {"status": "enabled" if s.ai_enabled else "disabled", "required": False}
     return JSONResponse({"status": "ok" if ok else "unavailable", "checks": checks, "version": __version__},
                         status_code=200 if ok else 503)

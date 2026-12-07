@@ -4,18 +4,18 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 
 from app.agents.bank_reconciliation.ingestion import AGENT
-from app.platform.api.deps import DB, require_agent
 from app.agents.bank_reconciliation.permissions import P
 from app.agents.bank_reconciliation.schemas import (
     BankAccountCreate,
     BankAccountOut,
     BankAccountUpdate,
     CashbookAccountCreate,
-    CashbookAccountUpdate,
     CashbookAccountOut,
+    CashbookAccountUpdate,
 )
-from app.platform.schemas.org import DeleteRequest
 from app.agents.bank_reconciliation.services.bank_accounts import BankAccountService
+from app.platform.api.deps import DB, require_agent
+from app.platform.schemas.org import DeleteRequest
 from app.platform.services.context import OrgContext
 
 router = APIRouter(tags=["bank reconciliation: accounts"])

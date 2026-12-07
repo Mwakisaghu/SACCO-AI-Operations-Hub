@@ -8,17 +8,14 @@ NotFound, never a 403 that would confirm the row exists.
 
 import uuid
 from collections.abc import Sequence
-from typing import Generic, TypeVar
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFound
 
-T = TypeVar("T")
 
-
-class TenantRepository(Generic[T]):
+class TenantRepository[T]:
     def __init__(self, db: Session, model: type[T], organisation_id: uuid.UUID):
         self.db = db
         self.model = model

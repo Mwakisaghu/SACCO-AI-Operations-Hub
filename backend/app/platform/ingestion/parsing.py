@@ -121,12 +121,12 @@ def parse_date(value, *, date_format: str | None = None, day_first: bool = True)
     s = _TIME_SUFFIX.sub("", s).strip()
     if date_format:
         try:
-            return datetime.strptime(s, date_format).date()
+            return datetime.strptime(s, date_format).date()  # noqa: DTZ007 - a calendar date, no time zone
         except ValueError as exc:
             raise ParseError(f"'{value}' does not match date format {date_format}") from exc
     for fmt in DATE_FORMATS_DAY_FIRST if day_first else DATE_FORMATS_MONTH_FIRST:
         try:
-            return datetime.strptime(s, fmt).date()
+            return datetime.strptime(s, fmt).date()  # noqa: DTZ007 - a calendar date, no time zone
         except ValueError:
             continue
     raise ParseError(f"'{value}' is not a recognised date")

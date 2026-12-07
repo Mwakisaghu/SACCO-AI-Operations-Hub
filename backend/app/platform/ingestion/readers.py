@@ -7,8 +7,8 @@ statement title...) are kept for display and validation.
 """
 
 import csv
-import re
 import io
+import re
 from dataclasses import dataclass, field
 
 import openpyxl
@@ -217,7 +217,7 @@ def read_table(data: bytes, fmt: str, *, known_aliases: set[str], sheet: str | N
             raise ValidationFailed(f"No tabular reader for format {fmt}")
     except ValidationFailed:
         raise
-    except Exception as exc:  # noqa: BLE001 - any parser failure means a malformed file
+    except Exception as exc:
         raise ValidationFailed(f"The file could not be read: {exc.__class__.__name__}. It may be corrupt or "
                                "password-protected.") from exc
     # Drop trailing completely empty rows (common in Excel), keep interior blanks for row numbering.
@@ -252,5 +252,5 @@ def _read_statement(data: bytes, fmt: str, alias_kinds: dict[str, str], opts: di
         return pdf.parse_pdf(data, alias_kinds)
     except ValidationFailed:
         raise
-    except Exception as exc:  # noqa: BLE001 - any parser failure means a malformed file
+    except Exception as exc:
         raise ValidationFailed(f"The {fmt.upper()} file could not be read: {exc}") from exc

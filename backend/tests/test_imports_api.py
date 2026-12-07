@@ -105,10 +105,10 @@ def test_saved_profile_is_reused_automatically(client, setup):
 
 def test_cashbook_import_and_direction_convention(client, setup, db):
     s = setup
-    csv_ = ("Posting Date,Document No,External Document No,Description,Debit,Credit,Account No\n"
-            "02/10/2026,RCPT-01,DEP001,Cash deposit Westlands,\"50,000.00\",,20100\n"
-            "04/10/2026,PV-1001,CHQ1001,Supplier payment,,\"20,000.00\",20100\n"
-            "06/10/2026,JV-9,,Other bank GL entry,500.00,,20200\n").encode()
+    csv_ = (b"Posting Date,Document No,External Document No,Description,Debit,Credit,Account No\n"
+            b"02/10/2026,RCPT-01,DEP001,Cash deposit Westlands,\"50,000.00\",,20100\n"
+            b"04/10/2026,PV-1001,CHQ1001,Supplier payment,,\"20,000.00\",20100\n"
+            b"06/10/2026,JV-9,,Other bank GL entry,500.00,,20200\n")
     b = upload(client, s["h"], s["acct"]["id"], csv_, kind="cashbook", name="cashbook.csv",
                opening_balance="100000", closing_balance="130000").json()
     v = map_and_validate(client, s["h"], b).json()
@@ -331,8 +331,8 @@ def test_templates_download(client, setup):
 def test_template_round_trip_maps_without_manual_work(client, setup):
     """A file built from our own template is mapped completely by the suggestion."""
     s = setup
-    data = ("Posting_Date,Document_No,External_Document_No,Description,Debit,Credit,Account_No,Currency_Code,Amount,"
-            "Source_System,Branch_Code\n02/10/2026,R1,,Deposit,100.00,,20100,KES,,BC,HQ\n").encode()
+    data = (b"Posting_Date,Document_No,External_Document_No,Description,Debit,Credit,Account_No,Currency_Code,Amount,"
+            b"Source_System,Branch_Code\n02/10/2026,R1,,Deposit,100.00,,20100,KES,,BC,HQ\n")
     b = upload(client, s["h"], s["acct"]["id"], data, kind="cashbook", opening_balance="0", closing_balance="100").json()
     cols = b["suggested_mapping"]["columns"]
     assert set(cols) == {"posting_date", "document_no", "external_document_no", "description", "debit", "credit",

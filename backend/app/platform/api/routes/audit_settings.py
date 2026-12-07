@@ -4,8 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 
-from app.platform.api.deps import DB, require
 from app.core.permissions import Perm
+from app.platform.api.deps import DB, require
 from app.platform.models import User
 from app.platform.schemas.org import AuditLogOut, SettingUpdate
 from app.platform.services.audit_service import AuditService

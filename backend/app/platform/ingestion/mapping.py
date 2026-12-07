@@ -170,7 +170,7 @@ def apply_mapping(table: RawTable, config: MappingConfig, schema: TargetSchema) 
                               f"skip rule {hit.pattern!r}")
             continue
 
-        def cell(fname: str):
+        def cell(fname: str, values=values):
             col = config.columns.get(fname)
             return values[col_index[col]] if col in col_index else None
 

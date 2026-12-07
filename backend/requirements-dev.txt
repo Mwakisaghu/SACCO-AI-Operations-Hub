@@ -3,3 +3,9 @@ pytest==9.1.1
 httpx==0.29.0
 # Test fixtures only (builds synthetic PDFs). AGPL-3.0: not used by the application at runtime.
 pymupdf==1.28.2
+# Phase 8: in-memory S3 for tests, a local SMTP server for tests, dependency vulnerability audit
+moto[s3]==5.2.7
+aiosmtpd==1.4.6
+pip-audit==2.10.1
+PyYAML==6.0.3
+ruff==0.16.9

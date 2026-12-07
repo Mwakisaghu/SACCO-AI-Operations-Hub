@@ -69,7 +69,7 @@ def detect_file(filename: str, data: bytes) -> DetectedFile:
     if ext in {"xlsx", "xls", "pdf"}:
         raise ValidationFailed(f"The file is named .{ext} but its content is not a valid {ext.upper()} file")
     head = data[:65536]
-    if b"\x00" in head and not (head.startswith(b"\xff\xfe") or head.startswith(b"\xfe\xff")):
+    if b"\x00" in head and not (head.startswith((b"\xff\xfe", b"\xfe\xff"))):
         raise ValidationFailed("The file is binary, not a text file")
     text = head.decode("utf-8", errors="replace").lstrip("\ufeff \r\n\t")
     if looks_like_ofx(text):

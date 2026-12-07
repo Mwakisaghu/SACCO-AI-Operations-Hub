@@ -3,9 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
 
-from app.platform.api.deps import DB, CurrentUserDep, require
 from app.core.errors import PermissionDenied
 from app.core.permissions import Perm
+from app.platform.api.deps import DB, CurrentUserDep, require
 from app.platform.models import Role
 from app.platform.schemas.org import OrganisationCreate, OrganisationOut, OrganisationUpdate, RoleOut
 from app.platform.services.context import OrgContext

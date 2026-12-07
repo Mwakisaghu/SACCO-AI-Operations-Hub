@@ -52,13 +52,13 @@ def test_audit_trail_visible_to_everyone(client, make_org, login):
 
 
 def test_missing_org_header_is_rejected(client, make_org, login):
-    org, users = make_org()
+    _org, users = make_org()
     r = client.get("/api/v1/agents/bank-reconciliation/bank-accounts", headers=login(users["member"]))
     assert r.status_code == 403
 
 
 def test_user_cannot_select_organisation_they_do_not_belong_to(client, make_org, login):
-    org_a, users_a = make_org("ORG-A", "Alpha")
+    _org_a, users_a = make_org("ORG-A", "Alpha")
     org_b, _ = make_org("ORG-B", "Bravo")
     h = login(users_a["administrator"], org_b)
     assert client.get("/api/v1/agents/bank-reconciliation/bank-accounts", headers=h).status_code == 404
@@ -103,7 +103,7 @@ def test_audit_logs_are_isolated_per_organisation(client, make_org, login):
 
 
 def test_user_management_is_isolated(client, make_org, login):
-    org_a, users_a = make_org("ORG-A", "Alpha")
+    _org_a, users_a = make_org("ORG-A", "Alpha")
     org_b, users_b = make_org("ORG-B", "Bravo")
     hb = login(users_b["administrator"], org_b)
     r = client.patch(f"/api/v1/users/{users_a['member'].id}", headers=hb, json={"is_active": False})

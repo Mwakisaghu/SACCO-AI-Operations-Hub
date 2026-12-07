@@ -11,7 +11,7 @@ from app.agents.bank_reconciliation.models import BankStatement, BankTransaction
 from app.platform.ingestion.files import detect_file
 from app.platform.ingestion.statements.mt940 import parse_mt940
 from tests import statement_fixtures as fx
-from tests.test_imports_api import BASE, OCT, checks, map_and_validate, upload
+from tests.test_imports_api import BASE, checks, map_and_validate, upload
 
 NCBA_FORM = {"closing_balance": None}
 
@@ -64,7 +64,7 @@ def test_mt940_reversal_marks_and_structured_86():
     text = (":20:X\n:25:1000000001\n:28C:1/1\n:60F:C261001KES100,00\n"
             ":61:2610021002RD25,00NTRFREV1//B1\n:86:?20Reversal of?21 charge?32SAMPLE\n:62F:C261031KES125,00\n-")
     t = parse_mt940(text)
-    r = list(t.data_rows())[0][1]
+    r = next(iter(t.data_rows()))[1]
     assert r[7] == Decimal("25.00") and "reversal" in r[5]        # RD = reversal of debit -> credit
     assert "Reversal of charge" in r[4]
 
@@ -280,8 +280,8 @@ def test_business_central_bank_ledger_export(client, setup, db):
 
 def test_business_central_gl_entries_signed_amount(client, setup):
     s = setup
-    data = ("Posting Date,Document No.,G/L Account No.,Description,Amount\n"
-            "02/10/2026,RCPT-01,20100,Deposit,\"50,000.00\"\n02/10/2026,PV-1,20100,Payment,-1000.\n").encode()
+    data = (b"Posting Date,Document No.,G/L Account No.,Description,Amount\n"
+            b"02/10/2026,RCPT-01,20100,Deposit,\"50,000.00\"\n02/10/2026,PV-1,20100,Payment,-1000.\n")
     b = upload(client, s["h"], s["acct"]["id"], data, kind="cashbook", name="gl.csv",
                opening_balance="0", closing_balance="49000").json()
     assert b["suggested_mapping"]["amount_mode"] == "signed"

@@ -94,7 +94,9 @@ export const newPasswordSchema = z.object({
 
 export function ResetPasswordPage() {
   const [params] = useSearchParams();
-  const token = params.get("token") ?? "";
+  // The link carries the token after "#", which browsers never send to the server (so it cannot end up in
+  // web server logs). Older links used "?token=" and still work.
+  const token = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("token") ?? params.get("token") ?? "";
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof newPasswordSchema>>({ resolver: zodResolver(newPasswordSchema) });

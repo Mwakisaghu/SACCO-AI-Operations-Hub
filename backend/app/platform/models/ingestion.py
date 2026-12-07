@@ -39,6 +39,9 @@ class UploadedFile(UUIDPk, Timestamps, SoftDelete, OrgOwned, Base):
     storage_key: Mapped[str] = mapped_column(String(500), nullable=False)
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
     retention_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set when the stored file was deleted after the retention period (D-097). The row, its import
+    # rows and the transactions created from it are kept.
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ImportProfile(UUIDPk, Timestamps, OrgOwned, Base):

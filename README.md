@@ -4,12 +4,13 @@ A SaaS or self-hosted platform that replaces repetitive Excel-based SACCO proces
 
 **First agent: Bank Reconciliation.** It matches bank statements to the cashbook, investigates exceptions and produces the reconciliation statement and schedules. A deterministic engine computes every figure, and Claude explains but is **never the source of truth for any figure**.
 
-> **Status: v0.8.0.** Bank Reconciliation Phases 1–7 are complete:
+> **Status: v1.0.0-rc.1 (Release 1 candidate).** Bank Reconciliation Phases 1–8 are complete:
 > - imports: Excel, CSV, TXT, PDF with OCR, MT940, camt.053, OFX and XML
 > - NCBA, KCB, Co-op and Equity profiles, all **unverified**
 > - the deterministic matching engine and the Exception Centre
 > - the reconciliation calculation (adjusted balances and difference), adjustments with evidence, supporting documents, and mark complete / reopen
 > - AI assistance (optional, off by default): reconciliation summary, management commentary, long-outstanding analysis and questions, always beside the engine's own figures
+> - production readiness: S3-compatible storage, SMTP email, the retention purge, a security review, Docker images and Compose tested, user and administrator guides. Final 1.0.0 follows the [release checklist](docs/RELEASE_CHECKLIST.md)
 > - reports: the 13-sheet Excel workbook, PDF statement and exception report, and Business Central general journal files for accepted adjustments (never posted). See [docs/REPORTS.md](docs/REPORTS.md)
 >
 > v0.5 adds: two roles with no approval stages; Neon-ready database configuration; the AI layer foundation, with "Explain this exception". Loan Repayment (check-off) Reconciliation is the confirmed second agent. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -91,6 +92,12 @@ See [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-the-agent-contract). In sh
 
 ## Documentation
 
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md): the monthly reconciliation, step by step, for finance staff
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): administrator guide: installation, configuration, S3, email, retention, backup and restore, operations
+- [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md): what is done and what still needs your data before 1.0.0
+- [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md): Phase 8 security review and residual risks
+- [docs/TEST_MATRIX.md](docs/TEST_MATRIX.md): every specification test scenario and where it is tested
+- [docs/REPORTS.md](docs/REPORTS.md): reports and Business Central journal files
 - [docs/PLATFORM_UPDATE_v0.5.md](docs/PLATFORM_UPDATE_v0.5.md): v0.5 review and decisions (roles, Neon, AI)
 - [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md): the AI layer and how agents use it
 - [docs/NEON.md](docs/NEON.md): Neon setup, testing and moving to self-hosted
@@ -102,7 +109,6 @@ See [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-the-agent-contract). In sh
 - [docs/BUSINESS_CENTRAL_CASHBOOK.md](docs/BUSINESS_CENTRAL_CASHBOOK.md): Business Central export and mapping
 - [docs/agents/LOAN_REPAYMENT_RECONCILIATION.md](docs/agents/LOAN_REPAYMENT_RECONCILIATION.md): second agent scope
 - [docs/DECISIONS.md](docs/DECISIONS.md): technical decisions
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): self-hosted, cloud, backup and restore
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) · [CHANGELOG.md](CHANGELOG.md)
 
 ## Principles
