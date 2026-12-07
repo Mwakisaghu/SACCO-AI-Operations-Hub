@@ -12,7 +12,7 @@ import {
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { BR, PERM, type ImportDetail, type ImportRow, type MappingConfig, type Page, type TargetSchema } from "@/lib/types";
-import { cn, formatDateTime, formatMoney } from "@/lib/utils";
+import { cn, formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 import { BR_API, brPath } from "../api";
 import { StatementPanel } from "../components/StatementPanel";
 import { KIND_LABEL, STATUS_BADGE } from "./ImportCentrePage";
@@ -197,7 +197,9 @@ export function ImportDetailPage() {
       <PageHeader title={b.file.name}
         description={`${KIND_LABEL[b.kind]} · ${b.context.bank_name} ${b.context.account_number} · ${b.context.period_start} to ${b.context.period_end} · uploaded ${formatDateTime(b.created_at)} by ${b.created_by ?? "—"}`}
         actions={<>
-          <Button variant="outline" onClick={() => api.download(`${BR_API}/imports/${b.id}/file`, b.file.name)}><Download />Original file</Button>
+          {b.file.purged_at
+            ? <span className="text-sm text-muted-foreground">Original file deleted {formatDate(b.file.purged_at)} after the retention period; its rows are kept.</span>
+            : <Button variant="outline" onClick={() => api.download(`${BR_API}/imports/${b.id}/file`, b.file.name)}><Download />Original file</Button>}
           {canImport && open && b.mapping && !editing && <Button variant="outline" onClick={() => setEditing(true)}><Pencil />Edit mapping</Button>}
           {canImport && open && <Button variant="outline" onClick={() => setDiscarding(true)}><Trash2 />Discard</Button>}
           {canImport && b.status === "validated" && <Button disabled={!!b.blocking} onClick={() => setAccepting(true)}><CheckCircle2 />Accept import</Button>}

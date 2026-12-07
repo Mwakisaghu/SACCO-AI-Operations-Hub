@@ -12,9 +12,10 @@ _Last updated: 2026-12-07_
 - **Phase 5 — Financial Reconciliation** ✅ (v0.6.0)
 - **Phase 6 — AI assistance** ✅ (v0.7.0)
 - **Phase 7 — Reports and Business Central outputs** ✅ (v0.8.0)
+- **Phase 8 — Production readiness** ✅ (v1.0.0-rc.1): Release 1 candidate
 
 ## Current phase
-- **Phase 8 — Production readiness** (next): full scenario test matrix, security review, Docker image build and compose test, S3-compatible storage, SMTP, user guides, release checklist
+- **Release 1 acceptance** (next): the release checklist's section C needs your data and systems: real statements from NCBA, KCB, Co-op and Equity; a Business Central journal import into a test company; Neon; Windows; live Claude; a user acceptance month. Then tag 1.0.0 and start the Loan Repayment Reconciliation agent
 
 ## Product decisions recorded (2026-12-07)
 | Decision | Outcome |
@@ -66,13 +67,19 @@ _Last updated: 2026-12-07_
 | **Reports** (13-sheet workbook, PDF statement, PDF exception report; DRAFT marking; formula-injection protection) | Done, tested; PDFs checked visually; browser-tested with downloads opened |
 | **Business Central general journal** (completed reconciliations, accepted cashbook adjustments, configurable columns, xlsx/csv, repeated-export warning; never posted) | Done, tested against Microsoft Learn's field and sign rules; **not tried in a customer's Business Central** |
 | **Deliverables framework** (stored files with SHA-256, immutable history, checked downloads, audit, out-of-date marker) | Done, tested |
-| CI (GitHub Actions) | Added; first runs on GitHub after you push (not run from here) |
+| **S3-compatible storage** (AWS, MinIO, Wasabi, R2, Ceph; server-side encryption; health check) | Done, tested with moto, and in the Compose run against an S3-compatible server |
+| **SMTP email** for password resets (STARTTLS, TLS, relay; private CA; failures logged, not shown) | Done, tested against a local SMTP server, including STARTTLS with login; delivered from the container in the Compose run |
+| **Retention purge** (dry run, audit, maintenance service, 410 for purged originals) | Done, tested |
+| **Security review** (7 findings fixed: reset token in logs, rate limit, trusted proxies, nginx headers, API CSP, container privileges, time zone) | Done; see docs/SECURITY_REVIEW.md |
+| **Docker images and Compose** | Built and run in production mode here with stand-in base images (Docker Hub is blocked in the build environment): S3, SMTP, a full browser walkthrough, backup, wipe and restore, restart persistence. CI builds from the official images |
+| User guide, administrator guide, test matrix, release checklist | Done (docs/) |
+| CI (GitHub Actions) | Tests, lint, dependency audits and a Docker build-and-run job; first run on GitHub after you push |
 | Frontend: Reconciliations list, workspace (inputs, run with progress, KPIs, Matches / Unmatched / Exceptions / History, evidence, exact-total manual matching), Exception Centre | Done, browser-tested |
 
 ## Test status
 | Suite | Result |
 |---|---|
-| Backend pytest (PostgreSQL 16, migrations 0001→0008 applied fresh) | **298 passed** |
+| Backend pytest (PostgreSQL 16, migrations 0001→0009 applied fresh) | **314 passed** |
 | Backend pytest over SSL + password authentication + channel binding (Neon-like local database) | **241 passed**; 13,253 SQL statements, 53 s |
 | Frontend Vitest | **49 passed** |
 | `tsc` + `vite build` | Passing |
@@ -83,6 +90,10 @@ _Last updated: 2026-12-07_
 | Migration 0006 upgrade/downgrade/upgrade; `alembic check` clean | Passing |
 | Migration 0007 upgrade/downgrade/upgrade; `alembic check` clean | Passing |
 | Migration 0008 upgrade/downgrade/upgrade; `alembic check` clean; immutability trigger refuses updates | Passing |
+| Migration 0009 upgrade/downgrade/upgrade; `alembic check` clean | Passing |
+| Lint (`ruff check app tests alembic`, pinned ruff 0.16.9) | **0 findings** (79 earlier findings fixed) |
+| Dependency audits (`pip-audit`, `npm audit`) | No known vulnerabilities |
+| Docker Compose, production mode (stand-in base images): all 4 services healthy; S3 storage; SMTP reset email with the token after `#`; rate limit 429 through nginx; headers on every path; browser walkthrough (imports, original file byte for byte from S3, matching, completion at 1,550,052.50, workbook, PDF, journal); backup, wipe, restore and checksum verification; `down`/`up` persistence | Passing, no console errors |
 | Browser walkthrough v0.8: draft workbook (13 sheets) and PDFs downloaded and opened → complete → journal dialog → journal downloaded (4 lines on the sample month) → final statement without DRAFT → Reports page | Passing, no console errors |
 | Browser walkthrough v0.7 (stand-in AI provider): summary beside engine figures → commentary → long-outstanding "nothing to analyse" → two-turn conversation → accept proposals → summary marked as changed → AI Assistant page → administrator sees AI usage | Passing; the only console entry is the expected 422 for "nothing to analyse" |
 | Browser walkthrough v0.6: run → blockers → exception document → accept proposals → sample month balances at 1,550,052.50 → complete (locked) → reopen with reason → manual adjustment needs evidence | Passing, no console errors |
@@ -99,16 +110,18 @@ Phase 6 scenarios covered: AI figures come from the engine; invented ids removed
 
 Phase 7 scenarios covered: 13 sheets with the header on each; figures equal to the engine; schedules by classification; formula injection from user notes; PDF content, orientation and DRAFT marking; completed reports final; journal only when completed, option validation, signs, document numbers, categories, balancing-account warning, excluded items, CSV with BOM and all columns, repeated-export warning, prior-period items dated in the period, nothing to journal refused; history, out of date, immutable rows, tampered file refused, audit; isolation; AI commentary only while current.
 
+Phase 8: every scenario in specification section 10 is mapped to tests in docs/TEST_MATRIX.md, including "unauthorised approval" (reduced-role test). New: S3 storage, SMTP (plain, STARTTLS with a private CA and login, unreachable server), retention purge (dry run, open imports kept, isolation, idempotent, 410), configuration guards, and the security fixes.
+
 v0.5 scenarios covered: two-role catalogue, any user can import, run, review and reverse; only administrators manage users, organisation and settings; migration of existing roles; Neon URL forms, pooled-host settings, `%` passwords, test-database guard; **AI provider unavailable**; **AI cannot change calculation results**; AI id scrubbing, minimisation, read-only context, organisation switch and isolation.
 
-Lint: the new Phase 4, v0.5, Phase 5, Phase 6 and Phase 7 files pass `ruff check`. There are 79 earlier ruff findings (no project ruff configuration yet); they are cleaned up in Phase 8.
+Lint: `backend/ruff.toml` pins the configuration; the whole backend passes with 0 findings, and CI enforces it.
 
 ## Known limitations
 1. **All four Kenyan bank profiles are unverified.** No real samples, and no web research (web search is not enabled for the account). They contain no bank-specific column layouts. The first file of each layout is mapped manually and then reused. BIC codes are unconfirmed. See docs/BANK_PROFILES.md §6.
 2. **Business Central** mapping is based on Microsoft's documentation, not a customer export. Customised pages may need a one-time mapping.
 3. OCR is tested on synthetic scans only. Real scan quality will vary; uncertain results are blocked by the balance checks.
-4. Docker images not yet built in this environment (no Docker daemon). The Dockerfile now installs Tesseract.
-5. SMTP email, S3 storage and the retention purge job are still pending (Phase 8).
+4. The Docker images were built and run here on stand-in Ubuntu 24.04 bases (Docker Hub is blocked in the build environment). CI builds them from the official images: check that job on your first push.
+5. The rate limit on sign-in is kept in each API process; with several replicas, also limit at the load balancer.
 6. No partial acceptance of imports with rejected rows (deliberate).
 7. Adjustments explain the reconciliation but post nothing. The Business Central journal file is produced for a person to review and import; its layout follows Microsoft Learn but has not been tried in a customer's Business Central.
 8. Classification word lists (charges, direct debits, credits) are generic English banking terms; tune them once real statements are available.
@@ -122,8 +135,8 @@ Lint: the new Phase 4, v0.5, Phase 5, Phase 6 and Phase 7 files pass `ruff check
 - Anonymised statements from NCBA, KCB, Co-op and Equity (any format) to verify and version the profiles.
 - One Business Central bank ledger export (columns only) to confirm the mapping.
 
-## Next implementation steps (Phase 8)
-1. Full scenario test matrix and a security review (dependency audit, headers, rate limits, upload limits).
-2. Docker image build and compose test; S3-compatible storage adapter; SMTP for password resets.
-3. Retention purge job for source files; user guides; release checklist.
-4. Clean up the 79 earlier lint findings and add a project ruff configuration.
+## Next steps
+1. Push, and check that all three CI jobs pass (backend, frontend, docker).
+2. Work through docs/RELEASE_CHECKLIST.md section C with your data: bank statements, a Business Central journal import into a test company, Neon, Windows, live Claude, and a user acceptance month.
+3. Tag 1.0.0 when section C is done.
+4. Start Release 2: the Loan Repayment (check-off) Reconciliation agent (docs/agents/LOAN_REPAYMENT_RECONCILIATION.md).

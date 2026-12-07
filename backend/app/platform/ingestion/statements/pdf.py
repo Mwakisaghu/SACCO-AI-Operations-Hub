@@ -18,7 +18,7 @@ def parse_pdf(data: bytes, alias_kinds: dict[str, str]) -> RawTable:
     s = get_settings()
     try:
         pdf = pdfplumber.open(io.BytesIO(data))
-    except Exception as exc:  # noqa: BLE001 - encrypted or corrupt
+    except Exception as exc:
         msg = "password-protected" if "password" in str(exc).lower() or "encrypt" in str(exc).lower() else "corrupt"
         raise ValidationFailed(f"The PDF could not be opened (it may be {msg}). Download an unprotected copy "
                                "from the bank and upload it again.") from exc

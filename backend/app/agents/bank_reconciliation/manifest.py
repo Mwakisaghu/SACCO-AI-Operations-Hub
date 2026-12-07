@@ -20,7 +20,7 @@ MANIFEST = AgentManifest(
     summary="Match bank statements to the cashbook, investigate exceptions and produce the bank "
             "reconciliation statement with supporting schedules.",
     category="Finance",
-    version="0.8.0",
+    version="1.0.0-rc.1",
     entry_permission=perms.P.VIEW,
     workflow=("Select bank account and period", "Upload statement and cashbook", "Validate", "Run matching",
               "Review exceptions", "Submit for approval", "Download reports"),
@@ -30,9 +30,9 @@ MANIFEST = AgentManifest(
         f"{NS}.matching.date_tolerance_days": SettingDef(
             3, "Days either side allowed for date-compatible matches", "int", 0, 60),
         f"{NS}.matching.amount_tolerance": SettingDef(
-            "0.00", "Absolute amount tolerance for suggested matches", "decimal", Decimal("0"), Decimal("1000")),
+            "0.00", "Absolute amount tolerance for suggested matches", "decimal", Decimal(0), Decimal(1000)),
         f"{NS}.matching.description_similarity_threshold": SettingDef(
-            "0.80", "Minimum description similarity (0-1) for suggestions", "decimal", Decimal("0"), Decimal("1")),
+            "0.80", "Minimum description similarity (0-1) for suggestions", "decimal", Decimal(0), Decimal(1)),
         f"{NS}.matching.max_group_size": SettingDef(
             5, "Maximum transactions in a split/consolidated group match", "int", 2, 20),
         f"{NS}.matching.reference_date_window_days": SettingDef(
@@ -41,7 +41,7 @@ MANIFEST = AgentManifest(
             5, "Days either side allowed inside a split/consolidated group", "int", 0, 60),
         f"{NS}.matching.reference_similarity_threshold": SettingDef(
             "0.85", "Minimum reference similarity (0-1) for reference-based suggestions", "decimal",
-            Decimal("0.5"), Decimal("1")),
+            Decimal("0.5"), Decimal(1)),
         f"{NS}.matching.auto_confirm_exact": SettingDef(
             True, "Treat exact matches (unique reference/amount or unique amount on the same date) as confirmed "
                   "without review", "bool"),
@@ -50,10 +50,10 @@ MANIFEST = AgentManifest(
         f"{NS}.classification.long_outstanding_days": SettingDef(
             90, "Outstanding items older than this are flagged as long outstanding", "int", 1, 3650),
         f"{NS}.reconciliation.balance_precision": SettingDef(
-            "0.01", "Adjusted balances must agree to within this amount", "decimal", Decimal("0"), Decimal("1")),
+            "0.01", "Adjusted balances must agree to within this amount", "decimal", Decimal(0), Decimal(1)),
         f"{NS}.import.running_balance_tolerance": SettingDef(
             "0.00", "Allowed difference when checking statement running balances", "decimal",
-            Decimal("0"), Decimal("1")),
+            Decimal(0), Decimal(1)),
     },
     routers=(router,),
     models_module="app.agents.bank_reconciliation.models",

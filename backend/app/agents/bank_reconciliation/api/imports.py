@@ -12,6 +12,7 @@ from app.agents.bank_reconciliation.ingestion import AGENT, BANK_STATEMENT, CASH
 from app.agents.bank_reconciliation.models import BankStatement, BankTransaction, CashbookExtract, CashbookTransaction
 from app.agents.bank_reconciliation.permissions import P
 from app.agents.bank_reconciliation.templates import csv_template, xlsx_template
+from app.core.errors import Gone
 from app.core.permissions import Perm
 from app.platform.api.deps import DB, require_agent
 from app.platform.api.upload import read_limited
@@ -38,7 +39,7 @@ def batch_out(db, b: ImportBatch, *, detail: bool = False, svc: IngestionService
         "id": str(b.id), "kind": KIND[b.target_schema], "target_schema": b.target_schema, "status": b.status,
         "context": {k: v for k, v in b.context.items() if not k.startswith("_")},
         "file": {"id": str(f.id), "name": f.original_filename, "format": f.detected_format, "size": f.size_bytes,
-                 "sha256": f.sha256},
+                 "sha256": f.sha256, "purged_at": f.purged_at.isoformat() if f.purged_at else None},
         "summary": b.summary, "blocking": (b.report or {}).get("blocking"),
         "error_count": (b.report or {}).get("error_count"), "warning_count": (b.report or {}).get("warning_count"),
         "profile_id": str(b.profile_id) if b.profile_id else None,
@@ -139,6 +140,9 @@ def discard(batch_id: uuid.UUID, body: DiscardRequest, ctx: Import, db: DB):
 def download_original(batch_id: uuid.UUID, ctx: View, db: DB):
     svc = IngestionService(db, ctx)
     f = svc.file_for(svc.get_batch(batch_id, AGENT))
+    if f.purged_at:
+        raise Gone(f"The original file was deleted on {f.purged_at:%d %b %Y} after the retention period. "
+                   "Its rows and transactions are kept.")
     return Response(get_storage().read(f.storage_key), media_type="application/octet-stream",
                     headers={"Content-Disposition": f'attachment; filename="{_safe(f.original_filename)}"'})
 

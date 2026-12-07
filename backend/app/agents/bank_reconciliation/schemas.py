@@ -16,7 +16,7 @@ class CashbookAccountOut(ApiModel):
     name: str
     currency: str
     source_system: str | None
-    external_codes: list[str] = []
+    external_codes: list[str] = Field(default_factory=list)
 
 
 class CashbookAccountCreate(BaseModel):

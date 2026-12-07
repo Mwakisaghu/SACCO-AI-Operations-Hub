@@ -166,7 +166,7 @@ class AuthService:
         self.audit.record("auth.password_reset_requested", actor=actor, organisation_id=organisation_id,
                           entity_type="user", entity_id=user.id)
         self.db.commit()
-        get_notifier().send_password_reset(user.email, f"{self.settings.frontend_url}/reset-password?token={token}")
+        get_notifier().send_password_reset(user.email, f"{self.settings.frontend_url}/reset-password#token={token}")
 
     def confirm_password_reset(self, token: str, new_password: str) -> None:
         rec = self.db.scalars(

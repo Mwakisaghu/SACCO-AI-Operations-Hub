@@ -1,10 +1,17 @@
-# Self-hosted deployment: PostgreSQL + API + web. See docs/DEPLOYMENT.md.
+# Self-hosted deployment: PostgreSQL + API + web + daily maintenance. See docs/DEPLOYMENT.md.
+#   docker compose up -d --build
+# Base images can be redirected to a mirror or internal registry with PYTHON_IMAGE, NODE_IMAGE,
+# NGINX_IMAGE and POSTGRES_IMAGE in .env.
 name: sacco-ai-operations-hub
+
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
 
 services:
   db:
-    image: postgres:16-alpine
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
     restart: unless-stopped
+    <<: *hardening
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-sacco_recon}
       POSTGRES_USER: ${POSTGRES_USER:-sacco}
@@ -18,8 +25,14 @@ services:
       retries: 20
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
+    image: sacco-hub-backend:${APP_VERSION:-latest}
     restart: unless-stopped
+    <<: *hardening
+    cap_drop: [ALL]
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sacco}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-sacco_recon}
@@ -30,13 +43,42 @@ services:
       db:
         condition: service_healthy
 
-  frontend:
-    build: ./frontend
+  # Daily housekeeping: deletes stored source files older than each organisation's retention period
+  # (rows and transactions are kept). Uses the backend image; migrations are left to the backend.
+  maintenance:
+    image: sacco-hub-backend:${APP_VERSION:-latest}
     restart: unless-stopped
+    <<: *hardening
+    cap_drop: [ALL]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sacco}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-sacco_recon}
+      STORAGE_PATH: /data/storage
+      RUN_MIGRATIONS: "false"
+    command: ["python", "-m", "app.cli", "purge-retention", "--every-hours", "24"]
+    healthcheck:
+      disable: true
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+        NGINX_IMAGE: ${NGINX_IMAGE:-nginxinc/nginx-unprivileged:1.27-alpine}
+    image: sacco-hub-frontend:${APP_VERSION:-latest}
+    restart: unless-stopped
+    <<: *hardening
+    cap_drop: [ALL]
     ports:
       - "${WEB_PORT:-8080}:8080"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   pgdata:

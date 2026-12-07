@@ -185,7 +185,7 @@ export interface ImportBatch {
     period_start: string; period_end: string; declared_opening: Money | null; declared_closing: Money | null;
     gl_account_no: string | null;
   };
-  file: { id: string; name: string; format: string; size: number; sha256: string };
+  file: { id: string; name: string; format: string; size: number; sha256: string; purged_at?: string | null };
   summary: ImportSummary | null;
   blocking: boolean | null;
   error_count: number | null;

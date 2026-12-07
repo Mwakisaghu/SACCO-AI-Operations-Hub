@@ -1,0 +1,9 @@
+# Lint configuration (Phase 8). Uses ruff's default rule set for the pinned version in
+# requirements-dev.txt, so results are the same on every machine and in CI.
+target-version = "py312"
+line-length = 120
+extend-exclude = ["storage"]
+
+[lint.per-file-ignores]
+# Alembic migrations are generated in a fixed style.
+"alembic/versions/*" = ["RUF100"]

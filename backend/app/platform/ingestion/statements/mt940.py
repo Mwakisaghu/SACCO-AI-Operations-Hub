@@ -23,8 +23,8 @@ _BIC = re.compile(r"\b([A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b")
 
 
 def looks_like_mt940(text: str) -> bool:
-    return bool(re.search(r"^:20:", text, re.M) and re.search(r"^:61:", text, re.M)
-                and re.search(r"^:6[02][FM]:", text, re.M))
+    return bool(re.search(r"^:20:", text, re.MULTILINE) and re.search(r"^:61:", text, re.MULTILINE)
+                and re.search(r"^:6[02][FM]:", text, re.MULTILINE))
 
 
 def _amount(s: str) -> Decimal:
@@ -33,7 +33,7 @@ def _amount(s: str) -> Decimal:
         s += "00"
     try:
         return Decimal(s.replace(",", ".")).quantize(Decimal("0.01"))
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise ValueError(f"invalid MT940 amount '{s}'") from exc
 
 
@@ -88,8 +88,8 @@ def parse_mt940(text: str, *, field86_reference_regex: str | None = None):
     # Strip SWIFT envelope blocks; keep block 4 contents.
     body = re.sub(r"\{[1235]:[^{}]*\}", "", text)
     body = body.replace("{4:", "\n").replace("-}", "\n")
-    body = re.sub(r"^-\s*$", "", body, flags=re.M)  # end-of-message marker
-    blocks = [b for b in re.split(r"(?=^:20:)", body, flags=re.M) if b.strip().startswith(":20:")]
+    body = re.sub(r"^-\s*$", "", body, flags=re.MULTILINE)  # end-of-message marker
+    blocks = [b for b in re.split(r"(?=^:20:)", body, flags=re.MULTILINE) if b.strip().startswith(":20:")]
     if not blocks:
         raise ValidationFailed("No MT940 statement (:20:) found in the file")
 

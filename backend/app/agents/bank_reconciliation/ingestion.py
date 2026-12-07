@@ -8,7 +8,7 @@ marked unverified until tested against real sample statements.
 
 import re
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import and_, select
@@ -130,7 +130,8 @@ def _resolve(db: Session, ctx: OrgContext, data: dict, *, cashbook: bool) -> dic
         raise ValidationFailed("Enter the period start and end dates")
     if start > end:
         raise ValidationFailed("Invalid period: the start date is after the end date")
-    if end > date.today():
+    # "Today" anywhere in the world: servers run on UTC, and the latest time zone is UTC+14.
+    if end > (datetime.now(UTC) + timedelta(hours=14)).date():
         raise ValidationFailed("Invalid period: the end date is in the future")
     if (end - start).days > MAX_PERIOD_DAYS:
         raise ValidationFailed(f"Invalid period: longer than {MAX_PERIOD_DAYS} days")

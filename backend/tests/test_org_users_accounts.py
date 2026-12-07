@@ -34,7 +34,7 @@ def test_organisation_validation(client, make_org, login, payload):
 def test_platform_admin_creates_organisation(client, make_org, login, db):
     from app.platform.models import User
 
-    org, users = make_org()
+    _org, users = make_org()
     u = db.get(User, users["administrator"].id)
     u.is_platform_admin = True
     db.commit()
@@ -47,7 +47,7 @@ def test_platform_admin_creates_organisation(client, make_org, login, db):
 
 
 def test_non_platform_admin_cannot_create_organisation(client, make_org, login):
-    org, users = make_org()
+    _org, users = make_org()
     r = client.post("/api/v1/organisations", headers=login(users["administrator"]),
                     json={"name": "Rogue", "code": "ROGUE"})
     assert r.status_code == 403
@@ -181,7 +181,7 @@ def test_health_endpoints(client):
     r = client.get("/health/ready")
     assert r.status_code == 200
     body = r.json()
-    assert body["checks"]["database"]["migration"] == "0008"
+    assert body["checks"]["database"]["migration"] == "0009"
     assert body["checks"]["ai"] == {"status": "disabled", "required": False}
 
 

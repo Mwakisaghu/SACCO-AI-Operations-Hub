@@ -2,6 +2,27 @@
 
 All notable changes are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: SemVer.
 
+## [1.0.0-rc.1] — 2026-12-07 — Phase 8: Production readiness (Release 1 candidate)
+
+### Added
+- **S3-compatible storage** (`STORAGE_BACKEND=s3`): AWS S3, MinIO, Wasabi, Cloudflare R2, Ceph; server-side encryption on by default; `check-storage` command; storage in `/health/ready`.
+- **Email for password resets** over SMTP (STARTTLS, TLS or a local relay; optional private CA); HTML and text email; `send-test-email` command.
+- **Retention purge** of stored source files past each organisation's retention period (`purge-retention`, with `--dry-run`), run daily by a new `maintenance` Compose service; audited; import pages show when an original was deleted (HTTP 410 for the file).
+- **Rate limit** on sign-in and password-reset requests per address (`AUTH_RATE_LIMIT_PER_MINUTE`, default 20).
+- **Documentation:** user guide, administrator guide (DEPLOYMENT.md rewritten), security review, scenario test matrix, release checklist.
+- **CI:** lint, Python and npm dependency audits, and a Docker job that builds both images and starts the Compose stack.
+- Test for the specification's "unauthorised approval" scenario with a reduced role.
+
+### Changed
+- Reset links put the token after `#` (old links still work); nginx no longer logs query strings.
+- Security headers on every web response (they were missing on `/assets/`), plus HSTS, Permissions-Policy, and a strict CSP on API responses.
+- Containers: `no-new-privileges`; dropped capabilities; configurable trusted proxies (`FORWARDED_ALLOW_IPS`); base images as build arguments; the Dockerfile syntax directive removed (builds work behind registry mirrors).
+- Backup and restore commands rewritten and tested end to end (no extra images; run inside the containers).
+- "Period end in the future" now ignores the server's time zone.
+- Lint: a ruff configuration (pinned ruff 0.16.9) and all 79 earlier findings fixed.
+- Migration `0009` adds `uploaded_files.purged_at`.
+- Dependencies: `boto3==1.44.19`; development: `moto[s3]`, `aiosmtpd`, `pip-audit`, `ruff`, `PyYAML`.
+
 ## [0.8.0] — 2026-12-07 — Phase 7: Reports and Business Central outputs
 
 ### Added

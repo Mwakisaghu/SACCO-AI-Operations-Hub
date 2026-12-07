@@ -57,7 +57,7 @@ def test_amounts_never_floats():
 @pytest.mark.parametrize("raw,expected", [
     ("03/04/2026", date(2026, 4, 3)), ("2026-04-03", date(2026, 4, 3)), ("03-Apr-2026", date(2026, 4, 3)),
     ("3 Apr 2026", date(2026, 4, 3)), ("03.04.2026", date(2026, 4, 3)), ("03/04/26", date(2026, 4, 3)),
-    ("03/04/2026 14:22:10", date(2026, 4, 3)), (datetime(2026, 4, 3, 9, 30), date(2026, 4, 3)),
+    ("03/04/2026 14:22:10", date(2026, 4, 3)), (datetime(2026, 4, 3, 9, 30), date(2026, 4, 3)),  # noqa: DTZ001
     (46115, date(2026, 4, 3)), ("46115", date(2026, 4, 3)), ("", None),
 ])
 def test_parse_date(raw, expected):
@@ -143,17 +143,17 @@ def test_rejects_zip_bomb_like_workbook():
 
 # --- readers and mapping ---------------------------------------------------------------------------------
 STATEMENT_CSV = (
-    "SYNTHETIC BANK PLC - ACCOUNT STATEMENT\n"
-    "Account Number: 1000000001\n"
-    "Period: 01/10/2026 to 31/10/2026\n"
-    "\n"
-    "Trans Date,Value Date,Reference,Narration,Debit,Credit,Balance\n"
-    "01/10/2026,01/10/2026,,Opening Balance,,,\"100,000.00\"\n"
-    "02/10/2026,02/10/2026,DEP001,Cash deposit,,\"50,000.00\",\"150,000.00\"\n"
-    "05/10/2026,05/10/2026,CHQ1001,Cheque payment,\"20,000.00\",,\"130,000.00\"\n"
-    "\n"
-    "31/10/2026,31/10/2026,,Closing Balance,,,\"130,000.00\"\n"
-).encode()
+    b"SYNTHETIC BANK PLC - ACCOUNT STATEMENT\n"
+    b"Account Number: 1000000001\n"
+    b"Period: 01/10/2026 to 31/10/2026\n"
+    b"\n"
+    b"Trans Date,Value Date,Reference,Narration,Debit,Credit,Balance\n"
+    b"01/10/2026,01/10/2026,,Opening Balance,,,\"100,000.00\"\n"
+    b"02/10/2026,02/10/2026,DEP001,Cash deposit,,\"50,000.00\",\"150,000.00\"\n"
+    b"05/10/2026,05/10/2026,CHQ1001,Cheque payment,\"20,000.00\",,\"130,000.00\"\n"
+    b"\n"
+    b"31/10/2026,31/10/2026,,Closing Balance,,,\"130,000.00\"\n"
+)
 
 
 def test_header_detection_skips_preamble_and_suggests_mapping():
@@ -185,8 +185,8 @@ def test_xlsx_reader_handles_excel_dates_and_numbers():
     schema = get_schema(BANK)
     data = _xlsx([["Statement for 1000000001"], [],
                   ["Transaction Date", "Description", "Debit", "Credit", "Balance"],
-                  [datetime(2026, 10, 2), "Deposit", None, 50000.0, 150000.0],
-                  [datetime(2026, 10, 3), "Charges", 125.5, None, 149874.5]])
+                  [datetime(2026, 10, 2), "Deposit", None, 50000.0, 150000.0],  # noqa: DTZ001 - Excel cells
+                  [datetime(2026, 10, 3), "Charges", 125.5, None, 149874.5]])  # noqa: DTZ001
     t = read_table(data, "xlsx", known_aliases=set(schema.alias_index))
     rows = apply_mapping(t, suggest_mapping(t.headers, schema), schema)
     assert rows[0].normalised["transaction_date"] == "2026-10-02"

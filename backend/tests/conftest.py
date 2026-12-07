@@ -9,9 +9,8 @@ import os
 
 from dotenv import dotenv_values
 
+from app.core.config import ENV_FILES
 from app.db.url import assert_safe_test_database, normalise_database_url
-
-from app.core.config import ENV_FILES  # noqa: E402
 
 # TEST_DATABASE_URL comes from the environment, else from .env (repository root, then backend/).
 _env_files = {}
@@ -35,19 +34,21 @@ os.environ["AI_ENABLED"] = "false"
 os.environ["JOB_MODE"] = "inline"
 os.environ["BCRYPT_ROUNDS"] = "4"
 os.environ["STORAGE_PATH"] = "/tmp/sacco-test-storage"
+os.environ["COOKIE_SECURE"] = "false"           # a production .env on the machine must not change tests
+os.environ["AUTH_RATE_LIMIT_PER_MINUTE"] = "0"   # tests sign in often; test_security turns it on
 
-import pytest  # noqa: E402
-from alembic import command  # noqa: E402
-from alembic.config import Config  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import create_engine, select, text  # noqa: E402
+import pytest
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select, text
 
-from app.core.permissions import RoleCode  # noqa: E402
-from app.core.security import hash_password  # noqa: E402
-from app.db.session import SessionLocal  # noqa: E402
+from alembic import command
+from app.core.permissions import RoleCode
+from app.core.security import hash_password
+from app.db.session import SessionLocal
 from app.platform.models import Organisation, Role, User, UserOrganisation
-from app.platform.services.agent_service import AgentService  # noqa: E402
-from app.platform.services.seed_service import sync_reference_data  # noqa: E402
+from app.platform.services.agent_service import AgentService
+from app.platform.services.seed_service import sync_reference_data
 
 PASSWORD = "Correct-Horse-42"
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

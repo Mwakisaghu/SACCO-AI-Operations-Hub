@@ -26,12 +26,12 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
+from app.agents.bank_reconciliation.services.bank_accounts import BankAccountService
 from app.core.config import get_settings
 from app.core.permissions import RoleCode
 from app.core.security import hash_password, validate_password_strength
 from app.db.session import SessionLocal
 from app.platform.models import Organisation, Role, User, UserOrganisation
-from app.agents.bank_reconciliation.services.bank_accounts import BankAccountService
 from app.platform.services.context import Actor, OrgContext
 from app.platform.services.organisation_service import OrganisationService
 from app.platform.services.seed_service import sync_reference_data
@@ -164,6 +164,73 @@ def cmd_worker(args) -> None:
     print(f"Processed {n} run(s).")
 
 
+def cmd_check_storage(_args) -> None:
+    """Write, read and delete a probe file in the configured storage."""
+    import uuid as _uuid
+
+    from app.core.config import get_settings
+    from app.platform.storage import get_storage
+
+    st = get_storage()
+    s = get_settings()
+    where = f"s3://{s.s3_bucket}/{s.s3_prefix}" if st.name == "s3" else s.storage_path
+    print(f"Storage backend: {st.name} ({where})")
+    try:
+        st.check()
+        key = st.save(_uuid.UUID(int=0), "txt", b"storage check")
+        ok = st.read(key) == b"storage check"
+        st.delete(key)
+    except Exception as exc:  # noqa: BLE001 - report any storage failure
+        print(f"  FAILED: {exc.__class__.__name__}: {str(exc).splitlines()[0][:300] if str(exc) else ''}")
+        sys.exit(1)
+    print("  write, read and delete: OK" if ok else "  FAILED: read back different content")
+    sys.exit(0 if ok else 1)
+
+
+def cmd_send_test_email(args) -> None:
+    """Send a test email with the configured SMTP settings."""
+    from email.message import EmailMessage
+
+    from app.core.config import get_settings
+    from app.platform.services.notifications import SmtpNotifier
+
+    s = get_settings()
+    if s.email_backend != "smtp":
+        print(f"EMAIL_BACKEND is '{s.email_backend}', not 'smtp'. Nothing sent.")
+        sys.exit(1)
+    msg = EmailMessage()
+    msg["Subject"], msg["From"], msg["To"] = f"Test email from {s.app_name}", s.smtp_from, args.to
+    msg.set_content("This is a test. Password reset emails will be sent the same way.")
+    try:
+        SmtpNotifier(s).send(msg)
+    except Exception as exc:  # noqa: BLE001 - report any SMTP failure
+        print(f"FAILED: {exc.__class__.__name__}: {exc}")
+        sys.exit(1)
+    print(f"Sent to {args.to} via {s.smtp_host}:{s.smtp_port} ({s.smtp_security}).")
+
+
+def cmd_purge_retention(args) -> None:
+    """Delete stored source files older than each organisation's retention period."""
+    import time
+    from datetime import UTC, datetime
+
+    from app.platform.retention import purge
+
+    while True:
+        print(f"Retention purge {'(dry run) ' if args.dry_run else ''}at {datetime.now(UTC):%Y-%m-%d %H:%M} UTC",
+              flush=True)
+        with SessionLocal() as db:
+            results = purge(db, dry_run=args.dry_run, organisation_code=args.organisation)
+        for r in results:
+            verb = "would delete" if args.dry_run else "deleted"
+            print(f"{r.code}: retention {r.retention_days} days (files before {r.cutoff:%Y-%m-%d}): {verb} "
+                  f"{len(r.purged)} file(s), {r.bytes_freed:,} bytes; {r.skipped_open} kept because an import is "
+                  f"still open; {len(r.errors)} error(s)", flush=True)
+        if not args.every_hours:
+            break
+        time.sleep(args.every_hours * 3600)
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="app.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -181,6 +248,15 @@ def main(argv=None) -> None:
     w = sub.add_parser("run-worker")
     w.add_argument("--once", action="store_true", help="process queued runs, then exit")
     w.set_defaults(fn=cmd_worker)
+    sub.add_parser("check-storage").set_defaults(fn=cmd_check_storage)
+    e = sub.add_parser("send-test-email")
+    e.add_argument("--to", required=True)
+    e.set_defaults(fn=cmd_send_test_email)
+    r = sub.add_parser("purge-retention")
+    r.add_argument("--dry-run", action="store_true", help="list what would be deleted; change nothing")
+    r.add_argument("--organisation", help="only this organisation code")
+    r.add_argument("--every-hours", type=float, default=0, help="keep running and repeat every N hours")
+    r.set_defaults(fn=cmd_purge_retention)
     args = p.parse_args(argv)
     args.fn(args)
 

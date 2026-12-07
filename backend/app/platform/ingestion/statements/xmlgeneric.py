@@ -39,7 +39,7 @@ def parse_generic_xml(data: bytes) -> RawTable:
         root = ET.fromstring(data)
     except ET.ParseError as exc:
         raise ValidationFailed(f"The XML file is malformed: {exc}") from exc
-    except Exception as exc:  # noqa: BLE001 - defusedxml refuses DTDs and entity expansion
+    except Exception as exc:
         raise ValidationFailed(f"The XML file was rejected for safety reasons: {exc.__class__.__name__}") from exc
     best, best_score = None, 0
     for parent in root.iter():

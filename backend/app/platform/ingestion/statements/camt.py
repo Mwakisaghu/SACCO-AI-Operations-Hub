@@ -39,7 +39,7 @@ def _text(el, path: str) -> str | None:
 def _d(s: str | None) -> date | None:
     if not s:
         return None
-    return datetime.fromisoformat(s.replace("Z", "+00:00")).date() if "T" in s else date.fromisoformat(s[:10])
+    return datetime.fromisoformat(s).date() if "T" in s else date.fromisoformat(s[:10])
 
 
 def _amt(el) -> Decimal:
