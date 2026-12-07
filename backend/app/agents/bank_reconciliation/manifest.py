@@ -3,10 +3,11 @@
 from decimal import Decimal
 
 from app.agents.bank_reconciliation import permissions as perms
+from app.agents.bank_reconciliation.ai import EXPLAIN_EXCEPTION
+from app.agents.bank_reconciliation.ai_reconciliation import RECONCILIATION_TASKS
 from app.agents.bank_reconciliation.api import router
 from app.agents.bank_reconciliation.ingestion import register as register_ingestion
 from app.agents.bank_reconciliation.services.profiles import sync_bank_profiles
-from app.agents.bank_reconciliation.ai import EXPLAIN_EXCEPTION
 from app.agents.bank_reconciliation.services.reconciliation import RUN_TYPE, run_job
 from app.agents.base import AgentManifest, SettingDef
 
@@ -19,7 +20,7 @@ MANIFEST = AgentManifest(
     summary="Match bank statements to the cashbook, investigate exceptions and produce the bank "
             "reconciliation statement with supporting schedules.",
     category="Finance",
-    version="0.6.0",
+    version="0.7.0",
     entry_permission=perms.P.VIEW,
     workflow=("Select bank account and period", "Upload statement and cashbook", "Validate", "Run matching",
               "Review exceptions", "Submit for approval", "Download reports"),
@@ -59,5 +60,5 @@ MANIFEST = AgentManifest(
     register_ingestion=register_ingestion,
     on_sync=sync_bank_profiles,
     jobs={RUN_TYPE: run_job},
-    ai_tasks={EXPLAIN_EXCEPTION.code: EXPLAIN_EXCEPTION},
+    ai_tasks={t.code: t for t in (EXPLAIN_EXCEPTION, *RECONCILIATION_TASKS)},
 )

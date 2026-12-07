@@ -116,7 +116,7 @@ Every agent follows the same user flow, and the platform provides the parts in *
 | Operation runs (`operation_runs`: agent, organisation, status, configuration snapshot, inputs, outputs) | ✅ Built (Phase 4) | Immutable once finished |
 | Background job runner (progress, stale recovery) | ✅ Built (Phase 4) | PostgreSQL-backed; optional worker process |
 | Deliverables framework (generated files: type, run, storage key, checksum, download audit) | Planned: Phase 7 | Built with the reconciliation workbook and PDFs |
-| **AI layer** (provider interface, agent AI tasks, read-only context, guardrails, `ai_analyses`, switches) | ✅ Built (v0.5, foundation) | See [AI_INTEGRATION.md](AI_INTEGRATION.md). More tasks and a conversational assistant in Phase 6 |
+| **AI layer** (provider interface, agent AI tasks, read-only context, guardrails, `ai_analyses`, switches) | ✅ Built (v0.5 foundation; v0.7 questions, conversations, amount checks, staleness, token limit, usage) | See [AI_INTEGRATION.md](AI_INTEGRATION.md) |
 | Approval workflow | **Not planned** (D-058) | Not needed for the Excel-replacement goal. Permission checks on every endpoint make it possible to add later |
 | Notifications (email/SMTP, in-app) | Console only | SMTP needed before go-live |
 

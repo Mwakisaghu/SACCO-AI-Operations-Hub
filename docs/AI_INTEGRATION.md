@@ -37,7 +37,8 @@ interface.
    - **A system prompt** for the task. The shared rules in `guardrails.COMMON_RULES` are always
      added in front of it.
 2. Register it in the manifest: `ai_tasks={TASK.code: TASK}`.
-3. In the UI, add `<AiExplanation agent=… task=… subjectType=… subjectId=… />` where it belongs.
+3. In the UI, add `<AiExplanation agent=… task=… subjectType=… subjectId=… />` where it belongs, or build a
+   panel with the shared hooks in `components/ai/useAi.ts` (`useAiStatus`, `useAiHistory`, `useRunAiTask`).
 
 The platform then supplies authorisation (`ai.use`), the switches, the read-only transaction,
 validation, id scrubbing, storage, audit and the history endpoint.
@@ -52,7 +53,10 @@ validation, id scrubbing, storage, audit and the history endpoint.
 | Hidden reasoning | Answers separate facts, hypotheses with a likelihood, and missing evidence. The UI labels hypotheses "not verified" and shows a disclaimer |
 | Over-sharing | Minimised context per task. Full account numbers, user identities and organisation details are not sent. What was sent is stored in `ai_analyses.context`, with a SHA-256 hash, for audit |
 | Silent acceptance | AI suggests, people act. For example, a suggested classification is shown but only a person can change it, with a reason |
-| Outage or cost | `AI_ENABLED` (server), the `ai.enabled` organisation switch, timeouts, 2 retries. A provider error is stored as a failed analysis and never breaks a page |
+| Outage or cost | `AI_ENABLED` (server), the `ai.enabled` organisation switch, the `ai.monthly_token_limit` organisation setting, timeouts, 2 retries. A provider error is stored as a failed analysis and never breaks a page |
+| Invented figures | Every amount written in an answer (with thousands separators, two decimals or a currency code) is checked against the numbers in the context. Unknown amounts are reported in a warning, not removed. Earlier AI answers in a conversation are never a source of figures. The page shows the engine's own figures next to every answer (D-083) |
+| Prompt injection | Descriptions, notes, questions and earlier answers are data. The rules say to ignore instructions inside them; the question travels inside the context JSON, never as the instruction. Nothing an answer says can trigger an action, because AI has no write path |
+| Out-of-date answers | Each answer stores a fingerprint of the subject's data. If the reconciliation changes, the newest answer is marked "changed since this was written" (D-084) |
 
 ## 4. Configuration
 
@@ -64,6 +68,7 @@ validation, id scrubbing, storage, audit and the history endpoint.
 | `AI_TIMEOUT_SECONDS` | `60` | Per-request timeout |
 | `AI_MAX_OUTPUT_TOKENS` | `2000` | Answer length limit |
 | Setting `ai.enabled` | on | Per organisation. Administrators change it on the Settings page |
+| Setting `ai.monthly_token_limit` | `0` (no limit) | Per organisation: input + output tokens per calendar month (UTC). When reached, AI is unavailable until next month or until an administrator raises it |
 
 Data sent to Anthropic leaves your infrastructure. Check this against your data-protection
 obligations (Kenya's Data Protection Act, 2019) before enabling AI on real member data.
@@ -75,11 +80,36 @@ details into notes.
 | Agent | Task | Subject | Status |
 |---|---|---|---|
 | Bank Reconciliation | `explain_exception`: why an item is unmatched, possible causes, evidence to look for, next steps | An exception | Available (v0.5) |
-| Bank Reconciliation | Reconciliation summary, management commentary, long-outstanding analysis, questions about a reconciliation | A reconciliation | Phase 6 |
+| Bank Reconciliation | `summarise_reconciliation`: where it stands, open issues by priority, next steps | A reconciliation | Available (v0.7) |
+| Bank Reconciliation | `management_commentary`: formal commentary for management or the board, with risks and actions | A reconciliation | Available (v0.7) |
+| Bank Reconciliation | `analyse_long_outstanding`: each long-outstanding or prior-period item assessed, with a likely cause (hypothesis) and a recommended action | A reconciliation | Available (v0.7) |
+| Bank Reconciliation | `ask_reconciliation`: questions about a reconciliation, in conversations (up to 5 earlier turns sent) | A reconciliation | Available (v0.7) |
 | Loan Repayment Reconciliation | Explain a check-off variance | A variance | With that agent |
 
-Future direction (Phase 6 onward): a conversational assistant per agent, built on the same
-tasks, plus preparing Business Central import templates from validated results. The template is
+### Reconciliation context (v0.7)
+
+All four reconciliation tasks share one read-only builder (`agents/bank_reconciliation/ai_reconciliation.py`):
+the calculation from the Phase 5 engine, counts and totals of open items by classification, a capped
+list of open items (30 for summary and commentary, 60 for questions, 40 long-outstanding items with
+their latest 3 notes), and up to three earlier periods from their completion snapshots. Not sent:
+full account numbers, people's names or emails, organisation details, matched transactions, file
+contents. A reconciliation with no matching run is refused before any AI call; so is a
+long-outstanding analysis when there is nothing old enough.
+
+### Questions and conversations
+
+A task with `takes_question=True` receives the user's question (up to 1,000 characters) and a
+`thread_id`. The platform, not the agent, adds the question and up to five earlier turns of the same
+conversation to the context. A conversation belongs to one subject. `GET /api/v1/ai/threads` lists
+them.
+
+### Usage
+
+`GET /api/v1/ai/usage?months=6` (administrators): requests, failures and tokens by month, task and
+person. Shown under Administration → AI usage.
+
+Future direction: the same pattern serves the Loan Repayment agent, plus preparing Business Central
+import templates from validated results. The template is
 always produced by deterministic code from validated data; AI may explain or check it but does
 not compute it.
 
@@ -95,5 +125,11 @@ not compute it.
 - the organisation switch (administrator only)
 - tenant isolation
 - the Anthropic provider's request shape and error mapping, against a mocked client
+
+`tests/test_ai_assistance.py` (v0.7) covers: figures taken from the engine, minimisation, invented ids
+and amounts, staleness, conversations (and that earlier answers are not a source of figures),
+question validation, long-outstanding selection and the setting, earlier periods, the monthly token
+limit, usage reporting (administrators only), isolation, AI unavailable, and that no task changes
+transactions, matches, exceptions, adjustments or the calculation.
 
 No test calls the real API. The first live call is a manual check after you add a key.

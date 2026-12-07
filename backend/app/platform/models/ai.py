@@ -15,7 +15,11 @@ from app.db.base import Base, OrgOwned, Timestamps, UUIDPk
 
 class AIAnalysis(UUIDPk, Timestamps, OrgOwned, Base):
     __tablename__ = "ai_analyses"
-    __table_args__ = (Index("ix_ai_analyses_subject", "organisation_id", "subject_type", "subject_id"),)
+    __table_args__ = (
+        Index("ix_ai_analyses_subject", "organisation_id", "subject_type", "subject_id"),
+        Index("ix_ai_analyses_thread", "organisation_id", "thread_id"),
+        Index("ix_ai_analyses_org_created", "organisation_id", "created_at"),
+    )
 
     agent_code: Mapped[str] = mapped_column(String(64), nullable=False)
     task_code: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -32,4 +36,10 @@ class AIAnalysis(UUIDPk, Timestamps, OrgOwned, Base):
     input_tokens: Mapped[int | None] = mapped_column(Integer)
     output_tokens: Mapped[int | None] = mapped_column(Integer)
     duration_ms: Mapped[int | None] = mapped_column(Integer)
+    # Questions (D-082): the user's question and the conversation it belongs to.
+    question: Mapped[str | None] = mapped_column(Text)
+    thread_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # SHA-256 of the subject's data before any question was added: tells whether the subject has
+    # changed since the answer was written (D-084).
+    subject_fingerprint: Mapped[str | None] = mapped_column(String(64))
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
