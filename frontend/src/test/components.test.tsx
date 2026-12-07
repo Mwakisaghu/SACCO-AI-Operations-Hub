@@ -121,3 +121,46 @@ describe("LoginPage", () => {
     expect(login).toHaveBeenCalledWith("officer@example.org", "Secret-123456");
   });
 });
+
+describe("AI assistance panel", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const props = { agent: "bank_reconciliation", task: "explain_exception", subjectType: "bank_reconciliation.exception",
+    subjectId: "e1", buttonLabel: "Explain with AI" };
+
+  it("explains why AI is unavailable and offers no button", async () => {
+    vi.spyOn(api, "get").mockImplementation(async (path: string) => {
+      if (path === "/api/v1/ai/status") return { available: false, reason: "AI assistance is switched off on this server (AI_ENABLED=false).", provider: "disabled", model: null, tasks: [] } as never;
+      return [] as never;
+    });
+    const { AiExplanation } = await import("@/components/ai/AiExplanation");
+    renderWithAuth(<AiExplanation {...props} />, membership("member", ["ai.use"]));
+    expect(await screen.findByText(/Not available: AI assistance is switched off/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Explain with AI" })).not.toBeInTheDocument();
+  });
+
+  it("shows facts, labelled hypotheses and cited transactions by their labels", async () => {
+    vi.spyOn(api, "get").mockImplementation(async (path: string) => {
+      if (path === "/api/v1/ai/status") return { available: true, reason: null, provider: "anthropic", model: "claude-sonnet-5-5", tasks: [] } as never;
+      return [{ id: "a1", agent: "bank_reconciliation", task: "explain_exception", subject_type: "bank_reconciliation.exception",
+        subject_id: "e1", status: "completed", provider: "anthropic", model: "claude-sonnet-5-5",
+        output: { summary: "Cheque not yet presented.", facts: [{ statement: "Recorded on 29 October.", transaction_ids: ["t1"] }],
+          hypotheses: [{ statement: "Supplier has not banked it.", likelihood: "high", transaction_ids: [] }],
+          missing_evidence: ["November statement"], suggested_actions: ["Check November"], suggested_classification: null },
+        warnings: [], error: null, labels: { t1: "2026-10-29 · CHQ004530 · -27500.00" }, created_at: "2026-12-07T08:00:00Z",
+        disclaimer: "AI assistance: it explains the data shown, it does not change it." }] as never;
+    });
+    const { AiExplanation } = await import("@/components/ai/AiExplanation");
+    renderWithAuth(<AiExplanation {...props} />, membership("member", ["ai.use"]));
+    expect(await screen.findByText("Cheque not yet presented.")).toBeInTheDocument();
+    expect(screen.getByText("Possible explanations (not verified)")).toBeInTheDocument();
+    expect(screen.getByText("2026-10-29 · CHQ004530 · -27500.00")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Explain again" })).toBeInTheDocument();
+    expect(screen.getByText(/does not change it/)).toBeInTheDocument();
+  });
+
+  it("is hidden for users without the AI permission", async () => {
+    const { AiExplanation } = await import("@/components/ai/AiExplanation");
+    const { container } = renderWithAuth(<AiExplanation {...props} />, membership("member", []));
+    expect(container).toBeEmptyDOMElement();
+  });
+});

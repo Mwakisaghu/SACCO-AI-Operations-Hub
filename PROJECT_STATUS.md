@@ -1,6 +1,6 @@
 # Project status — SACCO AI Operations Hub
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-07_
 
 ## Completed phases
 - **Phase 1 — Project Foundation** ✅ (v0.1.0)
@@ -8,9 +8,18 @@ _Last updated: 2026-12-06_
 - **Phase 2 — Import Foundation** ✅ (v0.2.0)
 - **Phase 3 — Bank Statement Support** ✅ (v0.3.0), with **unverified** bank profiles (see Known limitations)
 - **Phase 4 — Reconciliation Engine** ✅ (v0.4.0)
+- **Platform update v0.5** ✅ (v0.5.0): two roles with no approvals, Neon-ready database configuration, AI layer foundation (see docs/PLATFORM_UPDATE_v0.5.md)
 
 ## Current phase
-- **Phase 5 — Financial Reconciliation** (next): Decimal calculation engine (adjusted bank and cashbook balances), adjustments linked to evidence, supporting-document attachments, submit / approve / reject workflow
+- **Phase 5 — Financial Reconciliation** (next): Decimal calculation engine (adjusted bank and cashbook balances), adjustments linked to evidence, supporting-document attachments, mark complete / reopen (any user, audited, **no approval stage**)
+
+## Product decisions recorded (2026-12-07)
+| Decision | Outcome |
+|---|---|
+| Roles and approvals | Two roles (Member, Administrator). No maker-checker or approval stages. Audit trail kept (D-057, D-058) |
+| Database | Neon PostgreSQL as the shared development database; portable to self-hosted (D-059 to D-062) |
+| Product focus | Replace Excel processes; outputs ready to import into Business Central; nothing posted automatically (D-069) |
+| AI | Platform AI layer from now on; agents declare tasks; AI explains, never changes figures (D-063 to D-068) |
 
 ## Product decisions recorded (2026-12-04)
 | Decision | Outcome |
@@ -42,24 +51,33 @@ _Last updated: 2026-12-06_
 | **Operation runs + job runner** (immutable finished runs via DB trigger; background / worker / inline; stale recovery) | Done, tested |
 | **Reconciliations**: runs with history, carry-forward of open items, review (confirm / reject / reverse / manual match) carried into later runs | Done, tested |
 | **Exception Centre**: filters, search, reclassify, resolve, reopen, notes (survive re-runs) | Done, tested |
+| **Two roles** (Member, Administrator); approvals removed; migration of existing users | Done, tested |
+| **Neon-ready database** (URL normalisation, SSL, pooled hosts, migration URL, `check-database`, test-database guard) | Done, tested against local PostgreSQL with SSL, password authentication and channel binding; **live Neon not yet tested** |
+| **AI layer** (provider interface, agent AI tasks, read-only context, id scrubbing, `ai_analyses`, switches) + "Explain with AI" for exceptions | Done, tested with a fake provider and a mocked Anthropic client; **no live Claude call made yet** |
+| CI (GitHub Actions) | Added; first runs on GitHub after you push (not run from here) |
 | Frontend: Reconciliations list, workspace (inputs, run with progress, KPIs, Matches / Unmatched / Exceptions / History, evidence, exact-total manual matching), Exception Centre | Done, browser-tested |
 
 ## Test status
 | Suite | Result |
 |---|---|
-| Backend pytest (PostgreSQL 16, migrations 0001→0004 applied fresh) | **223 passed** |
-| Frontend Vitest | **34 passed** |
+| Backend pytest (PostgreSQL 16, migrations 0001→0005 applied fresh) | **241 passed** |
+| Backend pytest over SSL + password authentication + channel binding (Neon-like local database) | **241 passed**; 13,253 SQL statements, 53 s |
+| Frontend Vitest | **37 passed** |
 | `tsc` + `vite build` | Passing |
 | Browser walkthrough: Bank Profiles page; scanned PDF → OCR → mapping → validated; MT940 validated without mapping and accepted | Passing, no console errors |
 | Migration 0003 upgrade/downgrade/upgrade | Passing |
 | Migration 0004 upgrade/downgrade/upgrade; `alembic check` clean | Passing |
+| Migration 0005 upgrade/downgrade/upgrade; `alembic check` clean | Passing |
+| Browser walkthrough v0.5: a Member runs a reconciliation and sees Reverse; "Explain with AI" with a stand-in provider; Administrator switches AI off in Settings | Passing, no console errors |
 | Browser walkthrough Phase 4: import → new reconciliation → run → evidence → unmatched → exception note → re-run → history (read-only) → Exception Centre search | Passing, no console errors |
 
 Specification scenarios now also covered: **uncertain PDF extraction**, invalid and malformed files in every new format, XML entity attacks, bank and account mismatch, OCR provider disabled.
 
-Phase 4 scenarios covered: exact matches, deposit in transit, unpresented payment, bank charges, direct bank credits, duplicate bank and cashbook transactions, same amount with different references, amount mismatch, date mismatch, split, consolidated, prior-period outstanding items, incorrect debit/credit direction, unauthorised reversal, organisation isolation, historical run immutability.
+Phase 4 scenarios covered: exact matches, deposit in transit, unpresented payment, bank charges, direct bank credits, duplicate bank and cashbook transactions, same amount with different references, amount mismatch, date mismatch, split, consolidated, prior-period outstanding items, incorrect debit/credit direction, reversal requires a reason (and is audited), organisation isolation, historical run immutability.
 
-Lint: the new Phase 4 files pass `ruff check`. There are 72 earlier ruff findings (no project ruff configuration yet); they are cleaned up in Phase 8.
+v0.5 scenarios covered: two-role catalogue, any user can import, run, review and reverse; only administrators manage users, organisation and settings; migration of existing roles; Neon URL forms, pooled-host settings, `%` passwords, test-database guard; **AI provider unavailable**; **AI cannot change calculation results**; AI id scrubbing, minimisation, read-only context, organisation switch and isolation.
+
+Lint: the new Phase 4 and v0.5 files pass `ruff check`. There are 72 earlier ruff findings (no project ruff configuration yet); they are cleaned up in Phase 8.
 
 ## Known limitations
 1. **All four Kenyan bank profiles are unverified.** No real samples, and no web research (web search is not enabled for the account). They contain no bank-specific column layouts. The first file of each layout is mapped manually and then reused. BIC codes are unconfirmed. See docs/BANK_PROFILES.md §6.
@@ -68,16 +86,20 @@ Lint: the new Phase 4 files pass `ruff check`. There are 72 earlier ruff finding
 4. Docker images not yet built in this environment (no Docker daemon). The Dockerfile now installs Tesseract.
 5. SMTP email, S3 storage and the retention purge job are still pending (Phase 8).
 6. No partial acceptance of imports with rejected rows (deliberate).
-7. Phase 4 shows open exception values, not adjusted balances; the reconciliation calculation and approval arrive in Phase 5. Exception evidence attachments also arrive in Phase 5.
+7. Phase 4 shows open exception values, not adjusted balances; the reconciliation calculation arrives in Phase 5 (no approval stage). Exception evidence attachments also arrive in Phase 5.
 8. Classification word lists (charges, direct debits, credits) are generic English banking terms; tune them once real statements are available.
 9. Group matching is bounded (max 5 items, 25 candidates by default); larger batches need a manual match.
+10. Neon was not reachable from the build environment: the first live Neon connection and migration are yours to run (docs/NEON.md). Pooled-connection handling is unit-tested only (no PgBouncer available).
+11. No live Claude call has been made; the Anthropic provider is tested against a mocked client. Check data-protection obligations before enabling AI on real member data.
+12. Running the full test suite against Neon is slow (est. 25–55 minutes); CI runs it instead.
 
 ## Inputs that would improve accuracy (when available)
 - Anonymised statements from NCBA, KCB, Co-op and Equity (any format) to verify and version the profiles.
 - One Business Central bank ledger export (columns only) to confirm the mapping.
 
 ## Next implementation steps (Phase 5)
-1. Calculation engine (pure, Decimal): adjusted bank balance (statement closing + deposits in transit − unpresented payments ± bank errors) and adjusted cashbook balance (cashbook closing + unrecorded credits − unrecorded debits ± cashbook corrections), each component listed, remaining difference against `balance_precision`.
-2. Adjustments linked to exceptions and evidence; no duplicate application; no journal posting.
+1. Calculation engine (pure, Decimal): the adjusted bank balance and the adjusted cashbook balance, with each component listed and the remaining difference checked against `balance_precision`.
+2. Adjustments linked to exceptions and evidence, with no duplicate application and no journal posting.
 3. Supporting-document attachments on exceptions and adjustments.
-4. Submit → approve/reject workflow with segregation of duties (preparer ≠ approver); approved reconciliations lock.
+4. Mark a reconciliation complete, and reopen it with a reason. Both are audited, and a completed reconciliation is locked until reopened.
+5. Prepare for Phase 7: a list of reconciling items ready for Business Central journal lines.

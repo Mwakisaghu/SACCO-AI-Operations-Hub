@@ -15,7 +15,7 @@ Reconcile loan repayments received through bank accounts, M-Pesa paybill and pay
 | Validation, rejected rows with reasons | Validation engine and report |
 | Accepted bank transactions | Bank Reconciliation's `bank_transactions` (read through a platform contract, not by importing agent code) |
 | Run lifecycle, background matching | Operation runs + job runner (built in Phase 4) |
-| Review, approval, reports, AI explanations | Approval workflow, deliverables framework, AI provider (Phases 5–7) |
+| Review, reports, Business Central import templates, AI explanations | Deliverables framework (Phase 7) and the AI layer (`ai_tasks`, v0.5). No approval stage (D-058) |
 | Permissions, tenancy, audit | Platform RBAC (`loan_repayment_reconciliation.*`), tenancy, audit |
 
 ## New agent work (outline)

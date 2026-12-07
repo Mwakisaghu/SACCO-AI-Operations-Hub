@@ -59,11 +59,11 @@ def test_admin_adds_user_with_invite_link(client, make_org, login):
     notifier = get_notifier()
     before = len(notifier.sent)
     r = client.post("/api/v1/users", headers=h, json={"email": "new.officer@alpha.example.org", "full_name": "New Officer",
-                                                      "role_code": "finance_officer"})
+                                                      "role_code": "member"})
     assert r.status_code == 201, r.text
     assert r.json()["invite_sent"] is True and len(notifier.sent) == before + 1
     assert client.post("/api/v1/users", headers=h, json={"email": "NEW.officer@alpha.example.org", "full_name": "Dup",
-                                                         "role_code": "accountant"}).status_code == 409
+                                                         "role_code": "member"}).status_code == 409
     assert client.post("/api/v1/users", headers=h, json={"email": "a@b.example.org", "full_name": "Bad Role",
                                                          "role_code": "god"}).status_code == 422
 
@@ -71,16 +71,17 @@ def test_admin_adds_user_with_invite_link(client, make_org, login):
 def test_admin_changes_role(client, make_org, login):
     org, users = make_org()
     h = login(users["administrator"], org)
-    r = client.patch(f"/api/v1/users/{users['finance_officer'].id}", headers=h, json={"role_code": "accountant"})
-    assert r.status_code == 200 and r.json()["role_code"] == "accountant"
-    me = client.get("/api/v1/auth/me", headers=login(users["finance_officer"])).json()
-    assert me["memberships"][0]["role_code"] == "accountant"
+    r = client.patch(f"/api/v1/users/{users['member'].id}", headers=h, json={"role_code": "administrator"})
+    assert r.status_code == 200 and r.json()["role_code"] == "administrator"
+    me = client.get("/api/v1/auth/me", headers=login(users["member"])).json()
+    assert me["memberships"][0]["role_code"] == "administrator"
+    assert "user.manage" in me["memberships"][0]["permissions"]
 
 
 def test_cannot_remove_last_administrator(client, make_org, login):
     org, users = make_org()
     h = login(users["administrator"], org)
-    r = client.patch(f"/api/v1/users/{users['administrator'].id}", headers=h, json={"role_code": "accountant"})
+    r = client.patch(f"/api/v1/users/{users['administrator'].id}", headers=h, json={"role_code": "member"})
     assert r.status_code == 422
     assert "Administrator" in r.json()["detail"]
 
@@ -159,7 +160,7 @@ def test_audit_log_is_append_only_at_database_level(client, make_org, login, db)
 
 def test_settings_defaults_and_org_override(client, make_org, login):
     org, users = make_org()
-    s = client.get("/api/v1/settings", headers=login(users["accountant"], org)).json()
+    s = client.get("/api/v1/settings", headers=login(users["member"], org)).json()
     assert s["bank_reconciliation.matching.date_tolerance_days"]["value"] == 3 and not s["bank_reconciliation.matching.date_tolerance_days"]["overridden"]
     h = login(users["administrator"], org)
     r = client.put("/api/v1/settings", headers=h, json={"key": "bank_reconciliation.matching.date_tolerance_days", "value": 5,
@@ -171,7 +172,7 @@ def test_settings_defaults_and_org_override(client, make_org, login):
     assert client.put("/api/v1/settings", headers=h, json={"key": "bank_reconciliation.matching.amount_tolerance",
                                                             "value": "abc"}).status_code == 422
     assert client.put("/api/v1/settings", headers=h, json={"key": "unknown", "value": 1}).status_code == 422
-    assert client.put("/api/v1/settings", headers=login(users["accountant"], org),
+    assert client.put("/api/v1/settings", headers=login(users["member"], org),
                       json={"key": "bank_reconciliation.matching.date_tolerance_days", "value": 9}).status_code == 403
 
 
@@ -180,7 +181,7 @@ def test_health_endpoints(client):
     r = client.get("/health/ready")
     assert r.status_code == 200
     body = r.json()
-    assert body["checks"]["database"]["migration"] == "0004"
+    assert body["checks"]["database"]["migration"] == "0005"
     assert body["checks"]["ai"] == {"status": "disabled", "required": False}
 
 

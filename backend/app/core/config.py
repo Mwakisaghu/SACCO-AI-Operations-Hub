@@ -6,23 +6,33 @@ start with the development secret key when ENVIRONMENT=production.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_SECRET = "dev-only-insecure-secret-change-me-0123456789"
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+REPO_ROOT = BACKEND_DIR.parent
+# .env files, later ones win: the repository root (shared with Docker Compose), then backend/.env.
+ENV_FILES = (REPO_ROOT / ".env", BACKEND_DIR / ".env")
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILES, env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "SACCO AI Operations Hub"
     environment: Literal["development", "test", "production"] = "development"
     log_level: str = "INFO"
     log_json: bool = False
 
+    # Any PostgreSQL URL, e.g. the Neon connection string as shown in the Neon console
+    # (postgresql://user:password@ep-xxx-pooler.region.aws.neon.tech/dbname?sslmode=require).
     database_url: str = "postgresql+psycopg://postgres@localhost:5432/sacco_recon"
+    # Optional direct (non-pooled) URL used only by Alembic migrations. Neon recommends running
+    # migrations on the direct host; falls back to DATABASE_URL.
+    migration_database_url: str | None = None
 
     # Auth
     secret_key: str = DEV_SECRET
@@ -56,15 +66,29 @@ class Settings(BaseSettings):
     ocr_dpi: int = Field(default=300, ge=150, le=600)
     ocr_page_timeout_seconds: int = Field(default=120, ge=10, le=600)
 
-    # Claude (Phase 6). Optional: core reconciliation works without it.
+    # AI assistance (Anthropic Claude). Optional: every core feature works without it. Organisation
+    # administrators can also switch it off per organisation (setting platform.ai.enabled).
     ai_enabled: bool = False
     anthropic_api_key: str | None = None
-    anthropic_model: str = "claude-sonnet-5-5"
+    ai_model: str = Field(default="claude-sonnet-5-5", validation_alias=AliasChoices("AI_MODEL", "ANTHROPIC_MODEL"))
+    ai_timeout_seconds: int = Field(default=60, ge=5, le=300)
+    ai_max_output_tokens: int = Field(default=2000, ge=256, le=8000)
 
     # Email delivery for password resets: "console" logs that a reset was issued
     # (never the token itself outside development); "smtp" is configured later.
     email_backend: Literal["console", "smtp", "disabled"] = "console"
     frontend_url: str = "http://localhost:5173"
+
+    @field_validator("database_url", "migration_database_url")
+    @classmethod
+    def _normalise_db_url(cls, v: str | None) -> str | None:
+        from app.db.url import normalise_database_url
+
+        return normalise_database_url(v) if v else None
+
+    @property
+    def alembic_database_url(self) -> str:
+        return self.migration_database_url or self.database_url
 
     @model_validator(mode="after")
     def _production_guards(self) -> "Settings":

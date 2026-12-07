@@ -69,8 +69,8 @@ OCT_BOOK = [("02/10/2026", "RCPT-0921", "DEP2610001", "Cash banked Westlands", "
             ("30/10/2026", "RCPT-0978", "DEP2610003", "Cash banked Nyeri", "49750.00")]
 
 
-@pytest.fixture
-def october(client, setup):
+def build_october(client, setup) -> dict:
+    """Accept the October statement and cashbook, create the reconciliation and run matching."""
     s = setup
     data, closing = statement(OCT_BANK, opening="100000.00", first_day="01/10/2026")
     accept(client, s["h"], s["acct"]["id"], data, kind="bank_statement", period=OCT, closing_balance=closing)
@@ -167,36 +167,27 @@ def test_review_rerun_and_history(client, october):
     old = by_ref(client.get(f"{BASE}/reconciliations/{rec_id}/runs/{s['run']['id']}/matches", headers=s["h"]).json())
     assert old["TRF0001"]["review_status"] in ("rejected", "confirmed")
     r = client.post(f"{BASE}/reconciliations/{rec_id}/matches/{old['EFT77120']['id']}/reverse",
-                    headers=login_supervisor(client, s), json={"reason": "test"})
+                    headers=s["h"], json={"reason": "test"})
     assert r.status_code == 409 and "earlier run" in r.json()["detail"]
 
 
-def login_supervisor(client, s):
-    from tests.conftest import PASSWORD
-
-    u = s["users"]["finance_supervisor"]
-    tok = client.post("/api/v1/auth/login", json={"email": u.email, "password": PASSWORD}).json()["access_token"]
-    return {"Authorization": f"Bearer {tok}", "X-Organisation-ID": str(s["org"].id)}
-
-
-def test_reverse_requires_permission_and_reason(client, october, login):
+def test_any_user_can_reverse_with_a_reason_and_it_is_audited(client, october, login):
+    """D-057: no supervisor step. The reason is still mandatory and the audit trail shows who did it."""
     s, rec_id = october, october["rec"]["id"]
     m = by_ref(client.get(f"{BASE}/reconciliations/{rec_id}/runs/current/matches", headers=s["h"]).json())
     url = f"{BASE}/reconciliations/{rec_id}/matches/{m['EFT77120']['id']}/reverse"
-    assert client.post(url, headers=s["h"], json={"reason": "wrong"}).status_code == 403   # accountant
-    sup = login(s["users"]["finance_supervisor"], s["org"])
-    assert client.post(url, headers=sup, json={"reason": ""}).status_code == 422
-    r = client.post(url, headers=sup, json={"reason": "Salary batch posted to the wrong period"})
+    other = login(s["users"]["member2"], s["org"])
+    assert client.post(url, headers=other, json={"reason": ""}).status_code == 422
+    assert client.post(url, headers=other, json={}).status_code == 422
+    r = client.post(url, headers=other, json={"reason": "Salary batch posted to the wrong period"})
     assert r.status_code == 200 and r.json()["review_status"] == "reversed"
     ex = exc_map(client, s["h"], rec_id)
     assert ex["EFT77120"]["side"] in ("bank", "book")
-    # Officer cannot review matches; auditor cannot change anything.
-    officer = login(s["users"]["finance_officer"], s["org"])
-    assert client.post(f"{BASE}/reconciliations/{rec_id}/matches/{m['TRF0001']['id']}/confirm", headers=officer,
-                       json={}).status_code == 403
-    auditor = login(s["users"]["internal_auditor"], s["org"])
-    assert client.post(f"{BASE}/reconciliations/{rec_id}/runs", headers=auditor).status_code == 403
-    assert client.get(f"{BASE}/reconciliations/{rec_id}", headers=auditor).status_code == 200
+    log = client.get("/api/v1/audit-logs", headers=s["h"], params={"entity_id": m["EFT77120"]["id"]}).json()
+    entry = next(e for e in log if e["action"] == "reconciliation.match_reversed")
+    assert entry["actor_email"] == s["users"]["member2"].email and entry["reason"].startswith("Salary batch")
+    # Every user can run and review.
+    assert client.post(f"{BASE}/reconciliations/{rec_id}/runs", headers=other).status_code == 202
 
 
 def test_manual_match_guards(client, october):
@@ -217,7 +208,7 @@ def test_manual_match_guards(client, october):
 
 def test_exception_actions_and_survival_across_runs(client, october, login):
     s, rec_id = october, october["rec"]["id"]
-    officer = login(s["users"]["finance_officer"], s["org"])
+    officer = login(s["users"]["member2"], s["org"])
     ex = exc_map(client, s["h"], rec_id)
     rtgs = ex["RTGS90012"]["id"]
     url = f"{BASE}/exceptions/{rtgs}"
@@ -234,9 +225,7 @@ def test_exception_actions_and_survival_across_runs(client, october, login):
         "status"] == "resolved"
     assert client.post(f"{BASE}/exceptions/{fee}/resolve", headers=officer, json={"reason": "again"}).status_code == 409
 
-    auditor = login(s["users"]["internal_auditor"], s["org"])
-    assert client.post(f"{url}/notes", headers=auditor, json={"body": "hi"}).status_code == 403
-    assert client.get(url, headers=auditor).json()["notes"][0]["author"]
+    assert client.get(url, headers=s["h"]).json()["notes"][0]["author"]
 
     client.post(f"{BASE}/reconciliations/{rec_id}/runs", headers=s["h"])
     ex2 = exc_map(client, s["h"], rec_id, status="open,resolved")
@@ -292,13 +281,13 @@ def test_guards_overlap_empty_period_and_isolation(client, october, make_org, lo
     assert client.get(f"{BASE}/reconciliations/{dec['id']}", headers=s["h"]).json()["current_run"] is None
 
     org_b, users_b = make_org("ORG-B", "Beta SACCO")
-    hb = login(users_b["accountant"], org_b)
+    hb = login(users_b["member"], org_b)
     assert client.get(f"{BASE}/reconciliations/{s['rec']['id']}", headers=hb).status_code == 404
     assert client.get(f"{BASE}/reconciliations", headers=hb).json() == []
     assert client.get(f"{BASE}/exceptions", headers=hb).json() == []
     any_exc = next(iter(exc_map(client, s["h"], s["rec"]["id"]).values()))
     assert client.get(f"{BASE}/exceptions/{any_exc['id']}", headers=hb).status_code == 404
-    assert client.post(f"{BASE}/exceptions/{any_exc['id']}/resolve", headers=login(users_b["finance_officer"], org_b),
+    assert client.post(f"{BASE}/exceptions/{any_exc['id']}/resolve", headers=login(users_b["member"], org_b),
                        json={"reason": "not mine"}).status_code == 404
     assert client.post(f"{BASE}/reconciliations/{s['rec']['id']}/runs", headers=hb).status_code == 404
 

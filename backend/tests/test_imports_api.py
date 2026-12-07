@@ -343,20 +343,20 @@ def test_template_round_trip_maps_without_manual_work(client, setup):
 # --- permissions, isolation, agent enablement ------------------------------------------------------------------
 def test_import_permissions(client, setup, login):
     s = setup
-    for role, code in [("internal_auditor", 403), ("administrator", 403), ("finance_supervisor", 403),
-                       ("finance_officer", 201)]:
-        r = upload(client, login(s["users"][role], s["org"]), s["acct"]["id"], statement_csv(GOOD_ROWS))
-        assert r.status_code == code, (role, r.text)
-    assert client.get(f"{BASE}/imports", headers=login(s["users"]["internal_auditor"], s["org"])).status_code == 200
+    # Any user may import (D-057), administrators included.
+    for key in ("member2", "administrator"):
+        r = upload(client, login(s["users"][key], s["org"]), s["acct"]["id"], statement_csv(GOOD_ROWS))
+        assert r.status_code == 201, (key, r.text)
+    assert client.get(f"{BASE}/imports", headers=login(s["users"]["member2"], s["org"])).status_code == 200
 
 
 def test_saving_profile_requires_mapping_permission(client, setup, db):
-    """Accountants hold mapping.manage; this guards the rule if a role without it imports."""
+    """Every role holds mapping.manage today; this guards the rule if a narrower role is added later."""
     from app.core.permissions import Perm
     from app.platform.models import Permission, Role
 
     s = setup
-    role = db.scalars(select(Role).where(Role.code == "accountant")).one()
+    role = db.scalars(select(Role).where(Role.code == "member")).one()
     role.permissions = [p for p in role.permissions if p.code != Perm.MAPPING_MANAGE]
     db.commit()
     b = upload(client, s["h"], s["acct"]["id"], statement_csv(GOOD_ROWS)).json()
@@ -369,7 +369,7 @@ def test_import_isolation_between_organisations(client, setup, make_org, login):
     s = setup
     b = upload(client, s["h"], s["acct"]["id"], statement_csv(GOOD_ROWS)).json()
     org_b, users_b = make_org("ORG-B", "Bravo")
-    hb = login(users_b["accountant"], org_b)
+    hb = login(users_b["member"], org_b)
     assert client.get(f"{BASE}/imports/{b['id']}", headers=hb).status_code == 404
     assert client.get(f"{BASE}/imports/{b['id']}/file", headers=hb).status_code == 404
     assert client.post(f"{BASE}/imports/{b['id']}/discard", headers=hb, json={"reason": "x" * 5}).status_code == 404
@@ -407,10 +407,8 @@ def test_profile_versioning_and_retirement(client, setup, login):
     assert [x["version"] for x in versions] == [2, 1] and [x["is_current"] for x in versions] == [True, False]
     assert versions[1]["config"]["date_format"] is None        # old version kept unchanged
 
-    auditor = login(s["users"]["internal_auditor"], s["org"])
-    assert client.get("/api/v1/mapping-profiles", headers=auditor).status_code == 200
-    assert client.post(f"/api/v1/mapping-profiles/{key}/retire", headers=auditor,
-                       json={"retired": True, "reason": "x" * 5}).status_code == 403
+    other = login(s["users"]["member2"], s["org"])
+    assert client.get("/api/v1/mapping-profiles", headers=other).status_code == 200
 
     assert client.post(f"/api/v1/mapping-profiles/{key}/retire", headers=s["h"],
                        json={"retired": True, "reason": "Bank changed layout"}).json()["retired"] is True
@@ -425,6 +423,6 @@ def test_import_actions_are_audited(client, setup, login):
     b = upload(client, s["h"], s["acct"]["id"], statement_csv(GOOD_ROWS)).json()
     map_and_validate(client, s["h"], b, save_as="Audited")
     client.post(f"{BASE}/imports/{b['id']}/accept", headers=s["h"])
-    logs = client.get("/api/v1/audit-logs", headers=login(s["users"]["internal_auditor"], s["org"]),
+    logs = client.get("/api/v1/audit-logs", headers=login(s["users"]["member2"], s["org"]),
                       params={"entity_id": b["id"]}).json()
     assert {e["action"] for e in logs} == {"import.uploaded", "import.validated", "import.accepted"}

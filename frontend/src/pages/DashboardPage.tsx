@@ -92,7 +92,7 @@ export function DashboardPage() {
         )}
         <Card className={brOn ? "" : "lg:col-span-3"}>
           <CardHeader><CardTitle>Recent activity</CardTitle></CardHeader>
-          {!can(PERM.AUDIT_VIEW) ? <EmptyState icon={Activity} title="Activity is visible to supervisors, auditors and administrators" />
+          {!can(PERM.AUDIT_VIEW) ? <EmptyState icon={Activity} title="Recent activity is not available for your account" />
             : activity.isLoading ? <Spinner /> : !activity.data?.length ? <EmptyState icon={Activity} title="No activity yet" /> : (
               <ul className="divide-y divide-border">
                 {activity.data.map((l) => (
