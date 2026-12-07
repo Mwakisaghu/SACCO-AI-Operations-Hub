@@ -74,7 +74,7 @@ items. A manual match that would reuse an allocated transaction is refused (409)
 |---|---|---|---|---|
 | Confirm | pending | `match.review` | optional | `confirmed`; carried into later runs |
 | Reject | pending | `match.review` | required | items released; the pair is never proposed again for this reconciliation |
-| Reverse | auto, confirmed | `match.reverse` (Finance Supervisor) | required | items released; the pair is excluded from later runs |
+| Reverse | auto, confirmed | `match.reverse` (every user since v0.5) | required | items released; the pair is excluded from later runs |
 | Manual match | any unallocated transactions | `match.review` | required | `manual`, confirmed. Bank and cashbook totals must agree within the amount tolerance, otherwise refused: leave them as exceptions |
 
 After each action the run's exceptions are refreshed incrementally. Newly unmatched items are
@@ -107,8 +107,7 @@ A reviewer sets them, with a reason, after investigation.
 ### Exception actions
 
 Reclassify (with reason; the system classification is kept), resolve (reason), reopen (reason)
-and investigation notes. These need `exception.manage` (Finance Officer, Accountant, Finance
-Supervisor). Notes attach to the transaction within the reconciliation, so they survive re-runs.
+and investigation notes. These need `exception.manage`, which every user holds since v0.5. Notes attach to the transaction within the reconciliation, so they survive re-runs.
 On a re-run, manual classifications and resolutions are carried to the new run's exception for the
 same transaction. Supporting-document attachments arrive with Phase 5.
 
@@ -119,7 +118,7 @@ same transaction. Supporting-document attachments arrive with Phase 5.
 - A new run becomes current only when it completes. Earlier runs stay readable as history, and
   review actions on them are refused (409).
 
-## 7. Settings (per organisation, Administration → Settings)
+## 7. Settings (per organisation, Settings page; administrators change them)
 
 | Key (`bank_reconciliation.`…) | Default |
 |---|---|
@@ -154,5 +153,5 @@ be run again.
 - Description similarity is character and word based (difflib plus Dice). It is not semantic.
 - Classification word lists are English and generic. They will be tuned once real SACCO
   statements are available.
-- Reconciliation balances, adjustments and approval arrive in Phase 5. Phase 4 shows open exception
-  values, not an adjusted balance.
+- Reconciliation balances and adjustments arrive in Phase 5 (no approval stage, D-058). Phase 4
+  shows open exception values, not an adjusted balance.

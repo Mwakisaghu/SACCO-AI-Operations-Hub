@@ -38,33 +38,31 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
 
 
 class RoleCode(StrEnum):
-    FINANCE_OFFICER = "finance_officer"
-    ACCOUNTANT = "accountant"
-    FINANCE_SUPERVISOR = "finance_supervisor"
-    INTERNAL_AUDITOR = "internal_auditor"
+    """Two roles (D-057). Every member can do all operational work; administrators also manage the
+    organisation, users, agents and settings. Granular roles can be added later by declaring a role
+    with fewer grants: endpoints already check individual permissions."""
+
+    MEMBER = "member"
     ADMINISTRATOR = "administrator"
 
 
 ROLE_NAMES = {
-    RoleCode.FINANCE_OFFICER: "Finance Officer",
-    RoleCode.ACCOUNTANT: "Accountant",
-    RoleCode.FINANCE_SUPERVISOR: "Finance Supervisor",
-    RoleCode.INTERNAL_AUDITOR: "Internal Auditor",
+    RoleCode.MEMBER: "Member",
     RoleCode.ADMINISTRATOR: "Administrator",
 }
 
+ROLE_DESCRIPTIONS = {
+    RoleCode.MEMBER: "Runs every operation: imports, mappings, reconciliations, exceptions, reports and AI assistance",
+    RoleCode.ADMINISTRATOR: "Everything a member can do, plus users, organisation profile, agents and settings",
+}
+
+_OPERATIONAL = frozenset({Perm.ORG_VIEW, Perm.USER_VIEW, Perm.MAPPING_VIEW, Perm.MAPPING_MANAGE, Perm.AI_USE,
+                          Perm.AUDIT_VIEW})
+_ADMIN_ONLY = frozenset({Perm.ORG_MANAGE, Perm.USER_MANAGE, Perm.AGENT_MANAGE, Perm.SETTINGS_MANAGE})
+
 PLATFORM_ROLE_PERMISSIONS: dict[RoleCode, frozenset[str]] = {
-    RoleCode.FINANCE_OFFICER: frozenset({Perm.ORG_VIEW, Perm.MAPPING_VIEW, Perm.MAPPING_MANAGE, Perm.AI_USE}),
-    RoleCode.ACCOUNTANT: frozenset({Perm.ORG_VIEW, Perm.MAPPING_VIEW, Perm.MAPPING_MANAGE, Perm.AI_USE}),
-    RoleCode.FINANCE_SUPERVISOR: frozenset({Perm.ORG_VIEW, Perm.MAPPING_VIEW, Perm.AI_USE, Perm.AUDIT_VIEW,
-                                            Perm.USER_VIEW}),
-    # Auditors are read-only by design (segregation of duties).
-    RoleCode.INTERNAL_AUDITOR: frozenset({Perm.ORG_VIEW, Perm.MAPPING_VIEW, Perm.AI_USE, Perm.AUDIT_VIEW,
-                                          Perm.USER_VIEW}),
-    # Administrators configure the platform but do not prepare or approve operations.
-    RoleCode.ADMINISTRATOR: frozenset({Perm.ORG_VIEW, Perm.ORG_MANAGE, Perm.USER_VIEW, Perm.USER_MANAGE,
-                                       Perm.AGENT_MANAGE, Perm.MAPPING_VIEW, Perm.MAPPING_MANAGE, Perm.AUDIT_VIEW,
-                                       Perm.SETTINGS_MANAGE}),
+    RoleCode.MEMBER: _OPERATIONAL,
+    RoleCode.ADMINISTRATOR: _OPERATIONAL | _ADMIN_ONLY,
 }
 
 
@@ -76,6 +74,9 @@ def full_catalogue() -> tuple[dict[str, str], dict[RoleCode, set[str]]]:
     grants = {role: {str(p) for p in perms} for role, perms in PLATFORM_ROLE_PERMISSIONS.items()}
     for agent in all_agents():
         descriptions.update(agent.permissions)
-        for role, perms in agent.role_grants.items():
+        # An agent that declares no role grants gives all of its permissions to every role (the default
+        # for operational agents). Declaring grants restricts them, for future granular access.
+        agent_grants = agent.role_grants or {role: frozenset(agent.permissions) for role in RoleCode}
+        for role, perms in agent_grants.items():
             grants[role] |= set(perms)
     return descriptions, grants

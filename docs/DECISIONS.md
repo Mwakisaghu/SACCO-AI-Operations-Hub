@@ -10,7 +10,7 @@
 | D-006 | Tenant chosen per request via `X-Organisation-ID`, verified against membership | Users can belong to several SACCOs; one role per organisation |
 | D-007 | shadcn/ui components written in-repo (Radix + CVA + Tailwind) instead of the shadcn CLI | The CLI downloads from a remote registry that this environment cannot reach; same API and conventions, so CLI components can replace them later |
 | D-008 | Audit log is append-only via a PostgreSQL trigger, not just application convention | Integrity of audit evidence even against application bugs or direct SQL |
-| D-009 | Administrators cannot run or approve reconciliations; only Finance Supervisors approve; auditors are read-only | Segregation of duties expected by internal audit and SASRA |
+| D-009 | ~~Administrators cannot run or approve reconciliations; only Finance Supervisors approve; auditors are read-only~~ **Superseded by D-057/D-058 (v0.5)** | Segregation of duties expected by internal audit and SASRA |
 | D-010 | Cross-tenant access returns 404 | Doesn't confirm that another tenant's record exists |
 | D-011 | Settings = global defaults + organisation overrides in `system_settings`; every run will snapshot its configuration | Reproducibility of historical reconciliations |
 | D-012 | Python 3.12 in the Docker image; development here ran on 3.13 | 3.12 is the specified minimum; code avoids 3.13-only features. Tests pass on 3.13 |
@@ -58,4 +58,18 @@
 | D-054 | A run requires an accepted statement or cashbook covering the period; carried items alone are not enough | Found in API testing: a period with no imports would otherwise "reconcile" only old items |
 | D-055 | Job runner: FastAPI background tasks by default, optional `run-worker` with `SKIP LOCKED`, stale-heartbeat recovery | No extra infrastructure (Redis/Celery) for Release 1; scales to several workers when needed |
 | D-056 | Bank and Cashbook Errors are manual classifications only | Diagnosing an error needs investigation; the system must not guess |
-
+| D-057 | Two roles: **Member** (all operational permissions) and **Administrator** (plus users, organisation, agents, settings). The four finance roles were merged into Member by migration 0005 | Product direction (2026-12-07): any authorised user performs the whole process; no elaborate role restrictions |
+| D-058 | No approval or maker-checker stages. `submit`/`approve` permissions removed. Reconciliations are marked complete by any user, with an audit entry | Simplifies the Excel-replacement workflow. Per-endpoint permission checks keep granular access possible later without code changes |
+| D-059 | Neon PostgreSQL is the temporary shared development database; nothing in the application depends on it | Avoids running a local server; moving to self-hosted means changing URLs only |
+| D-060 | Accept database URLs exactly as providers show them and add the psycopg driver automatically; turn off server-side prepared statements on pooled (`-pooler`) hosts; pre-ping, recycle every 300 s, connect timeout 15 s | PgBouncer transaction pooling and scale-to-zero behaviour on Neon |
+| D-061 | `MIGRATION_DATABASE_URL` (direct host) for Alembic, falling back to `DATABASE_URL`; `%` escaped for Alembic's ConfigParser | Migrations should not run through a transaction pooler; URL-encoded passwords broke Alembic (found in testing) |
+| D-062 | The test harness refuses a database whose name lacks "test" or that equals `DATABASE_URL`; `.env` is read from the repository root and `backend/` | The suite drops the schema, and one wrong URL against a shared Neon database would destroy real work |
+| D-063 | AI vendors sit behind an `AIProvider` interface; only `anthropic_provider.py` imports the SDK | Provider can change (Azure-hosted Claude, local models) without touching agents |
+| D-064 | Agents offer AI through declared `AITask`s (read-only context builder, prompt, answer model); the platform service runs them | Agents never call AI directly; one place for authorisation, switches, guardrails and audit |
+| D-065 | AI output is stored only in `ai_analyses` and never written to financial tables. Context builders run in a `READ ONLY` transaction | "Claude must never change transactions or balances", enforced by the database rather than by convention |
+| D-066 | Structured answers through a forced tool; facts, hypotheses with a likelihood, and missing evidence are separate fields; cited ids not in the context are removed with a warning | Distinguish facts from hypotheses; no invented transactions |
+| D-067 | AI is off by default (`AI_ENABLED`), with a per-organisation switch (`ai.enabled`); provider errors are stored as failed analyses, never raised to the page | Core functionality never depends on AI; organisations decide for themselves |
+| D-068 | First AI task: Bank Reconciliation "Explain this exception". Summaries, commentary and a conversational assistant follow in Phase 6 on the same layer | Proves the layer end to end without building every future agent |
+| D-069 | Business Central integration means **import files** (for example general journal lines for bank charges), produced by deterministic code from validated data, with configurable columns. Nothing is posted automatically | Matches how SACCOs load Excel templates into Business Central today, and keeps people in control |
+| D-070 | Frontend declares its Node requirement (`engines`, `.nvmrc`) and uses `engine-strict` | An old Node silently skipped the build tool's native binary (reported on Windows with Node 20.13) |
+| D-071 | GitHub Actions runs the full backend and frontend suites on a disposable PostgreSQL | Fast full test runs without a local database; Neon is too slow for the whole suite |

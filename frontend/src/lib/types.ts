@@ -124,7 +124,6 @@ export const BR = {
   MATCH_REVIEW: "bank_reconciliation.match.review",
   MATCH_REVERSE: "bank_reconciliation.match.reverse",
   EXCEPTION_MANAGE: "bank_reconciliation.exception.manage",
-  APPROVE: "bank_reconciliation.approve",
   REPORT_VIEW: "bank_reconciliation.report.view",
 } as const;
 
@@ -377,4 +376,39 @@ export interface ReconException {
 export interface ReconMeta {
   classifications: { code: string; label: string; manual_only: boolean }[];
   rules: { code: string; label: string }[];
+}
+
+/* AI assistance ------------------------------------------------------------------------------------- */
+export interface AiStatus {
+  available: boolean;
+  reason: string | null;
+  provider: string;
+  model: string | null;
+  tasks: { agent: string; code: string; title: string; description: string; subject_type: string }[];
+}
+
+export interface AiPoint { statement: string; transaction_ids: string[] }
+
+export interface AiAnalysis {
+  id: string;
+  agent: string;
+  task: string;
+  subject_type: string;
+  subject_id: string;
+  status: "completed" | "failed";
+  provider: string;
+  model: string | null;
+  output: {
+    summary: string;
+    facts: AiPoint[];
+    hypotheses: (AiPoint & { likelihood: "low" | "medium" | "high" })[];
+    missing_evidence: string[];
+    suggested_actions: string[];
+    suggested_classification: string | null;
+  } | null;
+  warnings: string[];
+  error: string | null;
+  labels: Record<string, string>;
+  created_at: string | null;
+  disclaimer: string;
 }

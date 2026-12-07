@@ -8,53 +8,52 @@ ACCOUNT = {"bank_name": "NCBA Bank", "bank_code": "NCBA", "account_name": "Ops",
            "currency": "KES", "opening_balance": "1000.00"}
 
 
-def test_role_catalogue_segregation_of_duties():
-    # Only supervisors approve; auditors are read-only; admins cannot prepare or approve.
-    _, grants = full_catalogue()
-    approvers = {r for r, p in grants.items() if P.APPROVE in p}
-    assert approvers == {RoleCode.FINANCE_SUPERVISOR}
-    auditor = grants[RoleCode.INTERNAL_AUDITOR]
-    assert not auditor & {P.RUN, P.IMPORT, P.MATCH_REVIEW, P.EXCEPTION_MANAGE, P.ACCOUNTS_MANAGE,
-                          Perm.USER_MANAGE, Perm.MAPPING_MANAGE}
-    admin = grants[RoleCode.ADMINISTRATOR]
-    assert P.RUN not in admin and P.APPROVE not in admin and P.IMPORT not in admin
+def test_two_roles_members_hold_every_operational_permission():
+    # D-057: no role restricts operational work; administrators add organisation management only.
+    descriptions, grants = full_catalogue()
+    assert set(grants) == {RoleCode.MEMBER, RoleCode.ADMINISTRATOR}
+    admin_only = {Perm.ORG_MANAGE, Perm.USER_MANAGE, Perm.AGENT_MANAGE, Perm.SETTINGS_MANAGE}
+    assert grants[RoleCode.MEMBER] == set(descriptions) - admin_only
+    assert grants[RoleCode.ADMINISTRATOR] == set(descriptions)
+
+
+def test_no_approval_permissions_exist():
+    descriptions, _ = full_catalogue()
+    assert not [p for p in descriptions if p.endswith((".approve", ".submit"))]
 
 
 def test_agent_permissions_are_namespaced():
     descriptions, _ = full_catalogue()
     agent_perms = [p for p in descriptions if p.startswith("bank_reconciliation.")]
-    assert len(agent_perms) == 12
+    assert len(agent_perms) == 10 and P.MATCH_REVERSE in agent_perms
 
 
-@pytest.mark.parametrize("role,expected", [
-    ("administrator", 201), ("finance_officer", 403), ("accountant", 403),
-    ("finance_supervisor", 403), ("internal_auditor", 403),
-])
-def test_only_administrator_can_create_bank_accounts(client, make_org, login, role, expected):
+@pytest.mark.parametrize("role", ["administrator", "member"])
+def test_any_user_can_create_bank_accounts(client, make_org, login, role):
     org, users = make_org()
     r = client.post("/api/v1/agents/bank-reconciliation/bank-accounts", json=ACCOUNT, headers=login(users[role], org))
-    assert r.status_code == expected, r.text
+    assert r.status_code == 201, r.text
 
 
-@pytest.mark.parametrize("role", ["finance_officer", "accountant", "finance_supervisor", "internal_auditor"])
-def test_non_admins_cannot_manage_users_or_org(client, make_org, login, role):
+def test_members_cannot_manage_users_or_org(client, make_org, login):
     org, users = make_org()
-    h = login(users[role], org)
+    h = login(users["member"], org)
     assert client.post("/api/v1/users", headers=h, json={"email": "x@y.example.org", "full_name": "X Y",
-                                                         "role_code": "accountant"}).status_code == 403
+                                                         "role_code": "member"}).status_code == 403
     assert client.patch("/api/v1/organisation", headers=h, json={"name": "Hacked"}).status_code == 403
+    assert client.put("/api/v1/settings", headers=h, json={
+        "key": "bank_reconciliation.matching.date_tolerance_days", "value": 5}).status_code == 403
 
 
-def test_audit_trail_visible_to_auditor_and_supervisor_only(client, make_org, login):
+def test_audit_trail_visible_to_everyone(client, make_org, login):
     org, users = make_org()
-    for role, code in [("internal_auditor", 200), ("finance_supervisor", 200), ("administrator", 200),
-                       ("finance_officer", 403), ("accountant", 403)]:
-        assert client.get("/api/v1/audit-logs", headers=login(users[role], org)).status_code == code, role
+    for role in ("member", "administrator"):
+        assert client.get("/api/v1/audit-logs", headers=login(users[role], org)).status_code == 200, role
 
 
 def test_missing_org_header_is_rejected(client, make_org, login):
     org, users = make_org()
-    r = client.get("/api/v1/agents/bank-reconciliation/bank-accounts", headers=login(users["accountant"]))
+    r = client.get("/api/v1/agents/bank-reconciliation/bank-accounts", headers=login(users["member"]))
     assert r.status_code == 403
 
 
@@ -99,7 +98,7 @@ def test_audit_logs_are_isolated_per_organisation(client, make_org, login):
     org_a, users_a = make_org("ORG-A", "Alpha")
     org_b, users_b = make_org("ORG-B", "Bravo")
     client.post("/api/v1/agents/bank-reconciliation/bank-accounts", json=ACCOUNT, headers=login(users_a["administrator"], org_a))
-    logs_b = client.get("/api/v1/audit-logs", headers=login(users_b["internal_auditor"], org_b)).json()
+    logs_b = client.get("/api/v1/audit-logs", headers=login(users_b["member"], org_b)).json()
     assert all(e["action"] != "bank_account.created" for e in logs_b)
 
 
@@ -107,16 +106,16 @@ def test_user_management_is_isolated(client, make_org, login):
     org_a, users_a = make_org("ORG-A", "Alpha")
     org_b, users_b = make_org("ORG-B", "Bravo")
     hb = login(users_b["administrator"], org_b)
-    r = client.patch(f"/api/v1/users/{users_a['accountant'].id}", headers=hb, json={"is_active": False})
+    r = client.patch(f"/api/v1/users/{users_a['member'].id}", headers=hb, json={"is_active": False})
     assert r.status_code == 404
     emails = {u["email"] for u in client.get("/api/v1/users", headers=hb).json()}
-    assert users_a["accountant"].email not in emails
+    assert users_a["member"].email not in emails
 
 
 def test_deactivated_membership_loses_access(client, make_org, login):
     org, users = make_org()
     h_admin = login(users["administrator"], org)
-    h_acc = login(users["accountant"], org)
+    h_acc = login(users["member"], org)
     assert client.get("/api/v1/agents/bank-reconciliation/bank-accounts", headers=h_acc).status_code == 200
-    client.patch(f"/api/v1/users/{users['accountant'].id}", headers=h_admin, json={"is_active": False})
+    client.patch(f"/api/v1/users/{users['member'].id}", headers=h_admin, json={"is_active": False})
     assert client.get("/api/v1/agents/bank-reconciliation/bank-accounts", headers=h_acc).status_code == 404

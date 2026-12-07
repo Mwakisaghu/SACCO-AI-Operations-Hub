@@ -34,3 +34,10 @@ class AuthenticationFailed(DomainError):
 class PermissionDenied(DomainError):
     status_code = 403
     code = "permission_denied"
+
+
+class ServiceUnavailable(DomainError):
+    """An optional dependency (e.g. AI) is switched off or unreachable. Core features are unaffected."""
+
+    status_code = 503
+    code = "service_unavailable"

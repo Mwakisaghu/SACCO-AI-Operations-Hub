@@ -93,7 +93,7 @@ function AddUserDialog({ roles, onDone }: { roles: Role[]; onDone: () => void })
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof addUserSchema>>({
-    resolver: zodResolver(addUserSchema), defaultValues: { role_code: "finance_officer" },
+    resolver: zodResolver(addUserSchema), defaultValues: { role_code: "member" },
   });
   return (
     <form noValidate className="space-y-4" onSubmit={handleSubmit(async (v) => {
@@ -133,7 +133,7 @@ function UsersPanel() {
   return (
     <Card>
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
-        <div><h2 className="text-base font-semibold">Users and roles</h2><p className="text-sm text-muted-foreground">Each user holds one role in this organisation. Permissions are enforced by the server.</p></div>
+        <div><h2 className="text-base font-semibold">Users and roles</h2><p className="text-sm text-muted-foreground">Members can do all operational work. Administrators can also manage users, the organisation profile, agents and settings.</p></div>
         <Can perm={PERM.USER_MANAGE}><Button size="sm" onClick={() => setAdding(true)}><UserPlus />Add user</Button></Can>
       </div>
       {notice && <div className="px-5 pt-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}

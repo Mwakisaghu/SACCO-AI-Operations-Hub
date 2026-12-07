@@ -7,8 +7,28 @@ on every run.
 
 import os
 
-TEST_DB = os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://postgres@/sacco_recon_test?host=/tmp")
+from dotenv import dotenv_values
+
+from app.db.url import assert_safe_test_database, normalise_database_url
+
+from app.core.config import ENV_FILES  # noqa: E402
+
+# TEST_DATABASE_URL comes from the environment, else from .env (repository root, then backend/).
+_env_files = {}
+for _f in ENV_FILES:
+    if _f.exists():
+        _env_files.update({k: v for k, v in dotenv_values(_f).items() if v})
+TEST_DB = normalise_database_url(
+    os.environ.get("TEST_DATABASE_URL") or _env_files.get("TEST_DATABASE_URL")
+    or "postgresql+psycopg://postgres@/sacco_recon_test?host=/tmp")
+# Safety: the suite drops the whole schema of TEST_DB. Refuse a database that could hold real data:
+# its name must contain "test", and it must differ from the working DATABASE_URL (environment or .env).
+_working = [os.environ.get("DATABASE_URL", ""), os.environ.get("MIGRATION_DATABASE_URL", ""),
+            _env_files.get("DATABASE_URL", ""), _env_files.get("MIGRATION_DATABASE_URL", "")]
+assert_safe_test_database(TEST_DB, [w for w in _working if w])
+
 os.environ["DATABASE_URL"] = TEST_DB
+os.environ.pop("MIGRATION_DATABASE_URL", None)
 os.environ["ENVIRONMENT"] = "test"
 os.environ["EMAIL_BACKEND"] = "console"
 os.environ["AI_ENABLED"] = "false"
@@ -42,7 +62,7 @@ def migrated_db():
     eng.dispose()
     cfg = Config(os.path.join(HERE, "alembic.ini"))
     cfg.set_main_option("script_location", os.path.join(HERE, "alembic"))
-    cfg.set_main_option("sqlalchemy.url", TEST_DB)
+    cfg.set_main_option("sqlalchemy.url", TEST_DB.replace("%", "%%"))  # ConfigParser escaping
     command.upgrade(cfg, "head")
     with SessionLocal() as db:
         sync_reference_data(db)
@@ -78,7 +98,7 @@ def client():
 
 @pytest.fixture
 def make_org(db):
-    """Create an organisation with one user per role. Returns (org, {role_code: user})."""
+    """Create an organisation with an administrator and two members. Returns (org, {key: user})."""
 
     def _make(code: str = "ORG-A", name: str = "Alpha SACCO"):
         org = Organisation(name=name, code=code, base_currency="KES", time_zone="Africa/Nairobi",
@@ -88,13 +108,14 @@ def make_org(db):
         AgentService(db).enable_all(org.id)
         roles = {r.code: r for r in db.scalars(select(Role))}
         users = {}
-        for rc in RoleCode:
-            u = User(email=f"{rc.value}@{code.lower()}.example.org", full_name=f"{rc.value} {code}",
+        for key, rc in (("administrator", RoleCode.ADMINISTRATOR), ("member", RoleCode.MEMBER),
+                        ("member2", RoleCode.MEMBER)):
+            u = User(email=f"{key}@{code.lower()}.example.org", full_name=f"{key} {code}",
                      password_hash=hash_password(PASSWORD))
             db.add(u)
             db.flush()
             db.add(UserOrganisation(user_id=u.id, organisation_id=org.id, role_id=roles[rc.value].id))
-            users[rc.value] = u
+            users[key] = u
         db.commit()
         return org, users
 
@@ -126,4 +147,12 @@ def setup(client, make_org, login):
     acct = client.post(f"{BR_BASE}/bank-accounts", headers=admin, json={
         "bank_name": "NCBA Bank", "bank_code": "NCBA", "account_name": "Ops", "account_number": "1000000001",
         "currency": "KES", "opening_balance": "100000.00", "cashbook_account_id": cb["id"]}).json()
-    return {"org": org, "users": users, "acct": acct, "h": login(users["accountant"], org), "admin": admin}
+    return {"org": org, "users": users, "acct": acct, "h": login(users["member"], org), "admin": admin}
+
+
+@pytest.fixture
+def october(client, setup):
+    """October sample reconciliation, matched (see tests/test_reconciliation_api.py)."""
+    from tests.test_reconciliation_api import build_october
+
+    return build_october(client, setup)

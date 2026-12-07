@@ -3,6 +3,9 @@
 from app.agents.base import SettingDef
 
 PLATFORM_SETTINGS: dict[str, SettingDef] = {
+    "ai.enabled": SettingDef(
+        True, "Allow AI assistance in this organisation (the server must also have AI_ENABLED=true and an "
+              "Anthropic API key)", "bool"),
     "retention.source_files_days": SettingDef(
         2555, "Retention for uploaded source files in days (default ~7 years)", "int", 30, 36500),
 }

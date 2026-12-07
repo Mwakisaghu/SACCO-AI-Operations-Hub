@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageSquare } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { AiExplanation } from "@/components/ai/AiExplanation";
 import { Can, ConfirmDialog, EmptyState, ErrorState } from "@/components/common";
 import {
   Alert, Badge, Button, DialogContent, Dialog, Field, NativeSelect, Spinner, Table, TBody, TD, TH, THead, TR, Textarea,
@@ -196,6 +197,10 @@ export function ExceptionDialog({ id, onClose }: { id: string; onClose: () => vo
                 </div>
               </Can>
             )}
+
+            <AiExplanation agent="bank_reconciliation" task="explain_exception" subjectType="bank_reconciliation.exception"
+              subjectId={e.id} buttonLabel="Explain with AI"
+              classificationLabel={(c) => meta.data?.classifications.find((x) => x.code === c)?.label ?? c} />
 
             <div>
               <h3 className="mb-2 font-medium">Investigation notes</h3>

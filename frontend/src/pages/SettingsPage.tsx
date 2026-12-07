@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ErrorState, PageHeader } from "@/components/common";
-import { Alert, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Field, Input, Spinner } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Field, Input, NativeSelect, Spinner } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { PERM, type SettingsMap } from "@/lib/types";
@@ -17,7 +17,14 @@ const LABELS: Record<string, string> = {
   "bank_reconciliation.matching.max_group_size": "Maximum group-match size",
   "bank_reconciliation.reconciliation.balance_precision": "Balance agreement precision",
   "bank_reconciliation.import.running_balance_tolerance": "Running balance tolerance on import",
+  "bank_reconciliation.matching.reference_date_window_days": "Reference match window (days)",
+  "bank_reconciliation.matching.group_date_window_days": "Group match window (days)",
+  "bank_reconciliation.matching.reference_similarity_threshold": "Reference similarity threshold (0–1)",
+  "bank_reconciliation.matching.auto_confirm_exact": "Confirm exact matches automatically",
+  "bank_reconciliation.classification.deposit_in_transit_days": "Deposit-in-transit window (days)",
+  "bank_reconciliation.classification.long_outstanding_days": "Long-outstanding after (days)",
   "retention.source_files_days": "Source file retention (days)",
+  "ai.enabled": "AI assistance for this organisation",
 };
 const GROUPS: { prefix: string; title: string; description: string }[] = [
   { prefix: "bank_reconciliation.", title: "Bank Reconciliation", description: "Matching tolerances and precision used by the deterministic matching engine." },
@@ -35,12 +42,16 @@ function SettingRow({ k, value, overridden, description, editable, kind }: { k: 
   return (
     <div className="grid gap-3 border-b border-border py-4 last:border-0 md:grid-cols-[1fr_160px_1fr_auto] md:items-end">
       <div><p className="text-sm font-medium">{meta.label} {overridden && <Badge tone="info" className="ml-1">Organisation override</Badge>}</p><p className="text-xs text-muted-foreground">{description}</p></div>
-      <Input aria-label={meta.label} className="num" value={draft} disabled={!editable} onChange={(e) => setDraft(e.target.value)} />
+      {meta.kind === "bool"
+        ? <NativeSelect aria-label={meta.label} value={draft} disabled={!editable} onChange={(e) => setDraft(e.target.value)}>
+            <option value="true">On</option><option value="false">Off</option>
+          </NativeSelect>
+        : <Input aria-label={meta.label} className="num" value={draft} disabled={!editable} onChange={(e) => setDraft(e.target.value)} />}
       {editable ? <Input aria-label={`Reason for changing ${meta.label}`} placeholder="Reason for change" value={reason} onChange={(e) => setReason(e.target.value)} /> : <span />}
       {editable && <Button size="sm" disabled={!dirty} loading={busy} onClick={async () => {
         setErr(null); setBusy(true);
         try {
-          const v = meta.kind === "int" ? Number.parseInt(draft, 10) : draft.trim();
+          const v = meta.kind === "int" ? Number.parseInt(draft, 10) : meta.kind === "bool" ? draft === "true" : draft.trim();
           if (meta.kind === "int" && (!/^\d+$/.test(draft.trim()))) throw new ApiError(422, "validation_failed", "Enter a whole number");
           await api.put("/api/v1/settings", { key: k, value: v, reason: reason || null });
           setReason("");

@@ -47,7 +47,7 @@ curl -fsS http://localhost:8080/health/ready
 ## Cloud
 
 - **Images:** build `backend/` and `frontend/` and push to your registry. Both run as non-root.
-- **Database:** managed PostgreSQL 16 (Azure Database for PostgreSQL, Amazon RDS, Cloud SQL). Set `DATABASE_URL=postgresql+psycopg://…?sslmode=require`. Enable automated backups and point-in-time recovery (retain ≥ 35 days; longer per policy).
+- **Database:** managed PostgreSQL 16 (Neon, Azure Database for PostgreSQL, Amazon RDS, Cloud SQL). Set `DATABASE_URL` to the provider's connection string as shown (`postgresql://…?sslmode=require`; the driver is added automatically), and `MIGRATION_DATABASE_URL` to the direct, non-pooled host if the provider has a pooler. See [NEON.md](NEON.md). Enable automated backups and point-in-time recovery (retain ≥ 35 days; longer per policy).
 - **Secrets:** inject `SECRET_KEY`, `DATABASE_URL` and `ANTHROPIC_API_KEY` from your secret manager (Key Vault, Secrets Manager, Secret Manager). Never bake them into images.
 - **Storage:** `STORAGE_BACKEND=s3` (S3-compatible object storage, encrypted at rest). The adapter arrives in Phase 2; until then use a persistent volume for `STORAGE_PATH`.
 - **Tenancy:** a single deployment serves many organisations with row-level isolation (see ARCHITECTURE.md). For SACCOs that need physical separation, run one deployment per SACCO.
@@ -79,4 +79,14 @@ Matching runs execute through the platform job runner.
   Workers claim queued runs with `SELECT … FOR UPDATE SKIP LOCKED`, so any number can run safely.
   A run whose worker stops sending heartbeats for `JOB_STALE_MINUTES` is marked failed and can be
   started again from the workspace.
+
+## AI assistance (optional)
+
+- Off unless `AI_ENABLED=true` and `ANTHROPIC_API_KEY` are set. Inject the key from your secret
+  manager. Administrators can also switch AI off per organisation (Settings → AI assistance).
+- The backend needs outbound HTTPS to `api.anthropic.com`. When it can't reach it, AI panels show
+  "not available" and everything else works.
+- Every request and answer is stored in `ai_analyses`, and what was sent is recorded with a hash.
+  Include this table in backups and retention reviews. See [AI_INTEGRATION.md](AI_INTEGRATION.md)
+  and check data-protection obligations before enabling AI on real member data.
 

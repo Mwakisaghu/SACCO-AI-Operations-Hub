@@ -10,7 +10,8 @@ reads manifests to:
 - register the ingestion target schemas its file imports produce,
 - mount its API routers under /api/v1/agents/<slug>/,
 - list it in the Operations Centre catalogue,
-- import its ORM models so Alembic sees its tables.
+- import its ORM models so Alembic sees its tables,
+- offer AI tasks (explanations, summaries) through the platform AI service.
 
 Agents depend on platform services; the platform never imports agent internals
 except through the manifest. Agents never import each other.
@@ -25,6 +26,7 @@ from fastapi import APIRouter
 
 from app.core.errors import ValidationFailed
 from app.core.permissions import RoleCode
+from app.platform.ai.tasks import AITask
 
 
 @dataclass(frozen=True)
@@ -78,6 +80,9 @@ class AgentManifest:
     register_ingestion: Callable[[], None] | None = None
     on_sync: Callable[..., None] | None = None  # agent reference data, run by sync-reference-data
     jobs: dict[str, Callable[..., dict]] = field(default_factory=dict)  # run_type -> handler(db, run, progress)
+    # AI assistance the agent offers (task code -> AITask). The platform AI service runs them with
+    # read-only context builders and guardrails; agents never call an AI vendor directly (D-064).
+    ai_tasks: dict[str, "AITask"] = field(default_factory=dict)
 
     def validate(self) -> None:
         prefix = f"{self.code}."

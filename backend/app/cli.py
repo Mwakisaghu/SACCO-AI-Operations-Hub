@@ -7,6 +7,9 @@
       Create the first platform administrator and organisation (all registered agents enabled). Password is read from
       BOOTSTRAP_PASSWORD or prompted for; it is never printed.
 
+  python -m app.cli check-database
+      Connect with DATABASE_URL (and MIGRATION_DATABASE_URL) and report SSL, version, migration.
+
   python -m app.cli run-worker [--once]
       Execute queued operation runs (used when JOB_MODE=worker).
 
@@ -36,10 +39,8 @@ from app.platform.services.seed_service import sync_reference_data
 SAMPLE_ORG_CODE = "SAMPLE-SACCO"
 SAMPLE_PASSWORD = "Sample-Pass-2026"  # synthetic demo accounts only; never used in production
 SAMPLE_USERS = [
-    ("officer@umoja-sample.example.org", "Faith Officer (Sample)", RoleCode.FINANCE_OFFICER),
-    ("accountant@umoja-sample.example.org", "Peter Accountant (Sample)", RoleCode.ACCOUNTANT),
-    ("supervisor@umoja-sample.example.org", "Grace Supervisor (Sample)", RoleCode.FINANCE_SUPERVISOR),
-    ("auditor@umoja-sample.example.org", "Daniel Auditor (Sample)", RoleCode.INTERNAL_AUDITOR),
+    ("officer@umoja-sample.example.org", "Faith Officer (Sample)", RoleCode.MEMBER),
+    ("accountant@umoja-sample.example.org", "Peter Accountant (Sample)", RoleCode.MEMBER),
     ("admin@umoja-sample.example.org", "Mary Admin (Sample)", RoleCode.ADMINISTRATOR),
 ]
 
@@ -117,6 +118,45 @@ def cmd_seed_sample(_args) -> None:
         print(f"  {role.value:20s} {email}")
 
 
+def cmd_check_database(_args) -> None:
+    """Connect with the configured settings and report what we reached. Never prints the password."""
+    import time
+
+    from sqlalchemy import create_engine, text
+
+    from app.db.url import engine_kwargs, is_pooled, redacted
+
+    s = get_settings()
+    targets = [("DATABASE_URL", s.database_url)]
+    if s.migration_database_url:
+        targets.append(("MIGRATION_DATABASE_URL", s.migration_database_url))
+    failed = False
+    for label, url in targets:
+        print(f"{label}: {redacted(url)}{'  (pooled)' if is_pooled(url) else ''}")
+        try:
+            t0 = time.monotonic()
+            eng = create_engine(**engine_kwargs(url))
+            with eng.connect() as c:
+                version = c.execute(text("SHOW server_version")).scalar()
+                ssl = c.execute(text("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()")).scalar()
+                db_name = c.execute(text("SELECT current_database()")).scalar()
+                try:
+                    rev = c.execute(text("SELECT version_num FROM alembic_version")).scalar()
+                except Exception:  # noqa: BLE001 - table absent before the first migration
+                    c.rollback()
+                    rev = None
+            eng.dispose()
+            ms = int((time.monotonic() - t0) * 1000)
+            print(f"  connected in {ms} ms | PostgreSQL {version} | database {db_name} | "
+                  f"SSL {'on' if ssl else 'OFF'} | migration {rev or 'none (run: alembic upgrade head)'}")
+            if not ssl and "localhost" not in url and "127.0.0.1" not in url and "host=/" not in url:
+                print("  WARNING: the connection is not encrypted. Add ?sslmode=require to the URL.")
+        except Exception as exc:  # noqa: BLE001 - report any connection problem plainly
+            failed = True
+            print(f"  FAILED: {exc.__class__.__name__}: {str(exc).splitlines()[0][:300]}")
+    sys.exit(1 if failed else 0)
+
+
 def cmd_worker(args) -> None:
     from app.platform.jobs import worker_loop
 
@@ -137,6 +177,7 @@ def main(argv=None) -> None:
     b.add_argument("--time-zone", default="Africa/Nairobi")
     b.set_defaults(fn=cmd_bootstrap)
     sub.add_parser("seed-sample").set_defaults(fn=cmd_seed_sample)
+    sub.add_parser("check-database").set_defaults(fn=cmd_check_database)
     w = sub.add_parser("run-worker")
     w.add_argument("--once", action="store_true", help="process queued runs, then exit")
     w.set_defaults(fn=cmd_worker)

@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.agents.registry import all_agents
-from app.platform.api.routes import agents, audit_settings, auth, health, mapping, organisations, users
+from app.platform.api.routes import agents, ai, audit_settings, auth, health, mapping, organisations, users
 from app.core.config import get_settings
 from app.core.errors import DomainError
 from app.core.logging import configure_logging, get_logger
@@ -60,7 +60,7 @@ def create_app() -> FastAPI:
                              "details": {"errors": errors}}, status_code=422)
 
     for r in (health.router, auth.router, organisations.router, users.router, agents.router, mapping.router,
-              audit_settings.router):
+              audit_settings.router, ai.router):
         app.include_router(r)
     # Each registered agent is mounted under its own prefix.
     for agent in all_agents():

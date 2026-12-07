@@ -2,6 +2,46 @@
 
 All notable changes are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: SemVer.
 
+## [0.5.0] — 2026-12-07 — Platform update: simplified access, Neon, AI foundation
+
+### Changed
+- **Two roles: Member and Administrator.**
+  - Members can do all operational work, including reversing matches. A reason is still required.
+  - Administrators can also manage users, the organisation, agents and settings.
+  - Migration `0005` moves existing Finance Officers, Accountants, Finance Supervisors and Internal Auditors to Member.
+- **No approval stages.** The unused `submit` and `approve` permissions are removed. The audit trail still records who did what and when.
+- **Database configuration works with Neon:**
+  - URLs are accepted exactly as Neon shows them.
+  - SSL and channel binding pass through to the driver.
+  - Pooled hosts are handled.
+  - `MIGRATION_DATABASE_URL` sets a separate URL for Alembic.
+  - Passwords containing `%` work.
+  - `.env` is read from the repository root and from `backend/`.
+- Sample users are now `officer@` and `accountant@` (Members) and `admin@` (Administrator).
+- `AI_MODEL` replaces `ANTHROPIC_MODEL`; the old name still works.
+- Settings page: on/off settings use a switch, and the Phase 4 settings now have labels.
+
+### Added
+- **AI layer:**
+  - a provider interface, with Anthropic and disabled providers
+  - AI tasks that agents declare (`AgentManifest.ai_tasks`)
+  - context builders that run in a read-only transaction
+  - structured answers that separate facts from hypotheses
+  - cited ids checked against the data sent
+  - every request and answer stored in `ai_analyses`, with an audit entry
+  - a server switch (`AI_ENABLED`) and an organisation switch (`ai.enabled`)
+  - API: `/api/v1/ai/status`, `/api/v1/ai/tasks/{agent}/{task}` and `/api/v1/ai/analyses`
+- **Bank Reconciliation: "Explain with AI"** in the exception dialog. This is the first AI task.
+- `python -m app.cli check-database` reports the connection, SSL, server version and migration state. It never prints the password.
+- The test suite refuses a database whose name doesn't contain "test", or that is the same as `DATABASE_URL`.
+- `backend/.env.example` for development against Neon.
+- **GitHub Actions CI:** backend tests on a disposable PostgreSQL, plus frontend tests and build.
+- Frontend `engines`, `.nvmrc` and `engine-strict`: an unsupported Node version now fails immediately with a clear message.
+- Docs: `PLATFORM_UPDATE_v0.5.md`, `AI_INTEGRATION.md`, `NEON.md`; decisions D-057 to D-071. D-009 is superseded.
+
+### Fixed
+- Alembic failed on database URLs containing `%`, such as URL-encoded passwords.
+
 ## [0.4.0] — 2026-12-06 — Phase 4: Reconciliation engine
 
 ### Added
