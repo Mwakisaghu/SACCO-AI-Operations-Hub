@@ -25,6 +25,7 @@ const LABELS: Record<string, string> = {
   "bank_reconciliation.classification.long_outstanding_days": "Long-outstanding after (days)",
   "retention.source_files_days": "Source file retention (days)",
   "ai.enabled": "AI assistance for this organisation",
+  "ai.monthly_token_limit": "Monthly AI token limit (0 = no limit)",
 };
 const GROUPS: { prefix: string; title: string; description: string }[] = [
   { prefix: "bank_reconciliation.", title: "Bank Reconciliation", description: "Matching tolerances and precision used by the deterministic matching engine." },

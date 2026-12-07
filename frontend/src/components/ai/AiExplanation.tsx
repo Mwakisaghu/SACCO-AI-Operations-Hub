@@ -59,6 +59,7 @@ export function AiExplanation({ agent, task, subjectType, subjectId, buttonLabel
           <p className="text-xs text-muted-foreground">
             {formatDateTime(latest.created_at)} · {latest.model ?? latest.provider} · {latest.disclaimer}
           </p>
+          {latest.stale && <Alert tone="info">This item has changed since this explanation was written. Explain again for an up-to-date answer.</Alert>}
           {latest.status === "failed" ? <Alert tone="warning">{latest.error}</Alert> : latest.output && (
             <>
               <p>{latest.output.summary}</p>

@@ -4,6 +4,7 @@ import { UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { AiUsagePanel } from "@/components/ai/AiUsagePanel";
 import { Can, EmptyState, ErrorState, PageHeader } from "@/components/common";
 import {
   Alert, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Dialog, DialogContent, Field, Input,
@@ -200,7 +201,8 @@ export function AdministrationPage() {
   return (
     <>
       <PageHeader title="Administration" description="Organisation profile, reporting configuration, agents, users and roles." />
-      <div className="space-y-6"><OrganisationProfile /><AgentsPanel /><UsersPanel /></div>
+      <div className="space-y-6"><OrganisationProfile /><AgentsPanel /><UsersPanel />
+        <Can perm={PERM.SETTINGS_MANAGE}><AiUsagePanel /></Can></div>
     </>
   );
 }

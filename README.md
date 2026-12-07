@@ -4,11 +4,12 @@ A SaaS or self-hosted platform that replaces repetitive Excel-based SACCO proces
 
 **First agent: Bank Reconciliation.** It matches bank statements to the cashbook, investigates exceptions and produces the reconciliation statement and schedules. A deterministic engine computes every figure, and Claude explains but is **never the source of truth for any figure**.
 
-> **Status: v0.6.0.** Bank Reconciliation Phases 1–5 are complete:
+> **Status: v0.7.0.** Bank Reconciliation Phases 1–6 are complete:
 > - imports: Excel, CSV, TXT, PDF with OCR, MT940, camt.053, OFX and XML
 > - NCBA, KCB, Co-op and Equity profiles, all **unverified**
 > - the deterministic matching engine and the Exception Centre
 > - the reconciliation calculation (adjusted balances and difference), adjustments with evidence, supporting documents, and mark complete / reopen
+> - AI assistance (optional, off by default): reconciliation summary, management commentary, long-outstanding analysis and questions, always beside the engine's own figures
 >
 > v0.5 adds: two roles with no approval stages; Neon-ready database configuration; the AI layer foundation, with "Explain this exception". Loan Repayment (check-off) Reconciliation is the confirmed second agent. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 

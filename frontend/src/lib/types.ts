@@ -387,12 +387,37 @@ export interface AiStatus {
   reason: string | null;
   provider: string;
   model: string | null;
-  tasks: { agent: string; code: string; title: string; description: string; subject_type: string }[];
+  tasks: { agent: string; code: string; title: string; description: string; subject_type: string; takes_question?: boolean }[];
 }
 
 export interface AiPoint { statement: string; transaction_ids: string[] }
+export type Likelihood = "low" | "medium" | "high";
+export type Priority = "high" | "medium" | "low";
 
-export interface AiAnalysis {
+export interface ExceptionExplanationOutput {
+  summary: string;
+  facts: AiPoint[];
+  hypotheses: (AiPoint & { likelihood: Likelihood })[];
+  missing_evidence: string[];
+  suggested_actions: string[];
+  suggested_classification: string | null;
+}
+
+export interface ReconSummaryOutput {
+  headline: string; overview: string; key_points: AiPoint[]; open_issues: (AiPoint & { priority: Priority })[];
+  next_steps: string[]; missing_evidence: string[];
+}
+export interface CommentaryOutput { title: string; paragraphs: string[]; risks: AiPoint[]; actions_required: string[] }
+export interface LongOutstandingOutput {
+  overview: string; patterns: AiPoint[]; missing_evidence: string[];
+  items: { transaction_ids: string[]; assessment: string; likely_cause: string; likelihood: Likelihood;
+    recommended_action: string; priority: Priority }[];
+}
+export interface AnswerOutput {
+  answer: string; facts: AiPoint[]; answerable_from_data: boolean; missing_information: string[]; suggested_questions: string[];
+}
+
+export interface AiAnalysis<T = ExceptionExplanationOutput> {
   id: string;
   agent: string;
   task: string;
@@ -401,19 +426,30 @@ export interface AiAnalysis {
   status: "completed" | "failed";
   provider: string;
   model: string | null;
-  output: {
-    summary: string;
-    facts: AiPoint[];
-    hypotheses: (AiPoint & { likelihood: "low" | "medium" | "high" })[];
-    missing_evidence: string[];
-    suggested_actions: string[];
-    suggested_classification: string | null;
-  } | null;
+  output: T | null;
   warnings: string[];
   error: string | null;
   labels: Record<string, string>;
+  question?: string | null;
+  thread_id?: string | null;
+  /** true: the subject has changed since this answer; null: unknown (older answers or not checked) */
+  stale?: boolean | null;
+  context?: Record<string, unknown> | null;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
   created_at: string | null;
   disclaimer: string;
+}
+
+export interface AiThread { thread_id: string; task: string; first_question: string | null; turns: number; started_at: string; last_at: string }
+
+export interface AiUsageRow { calls: number; completed: number; failed: number; input_tokens: number; output_tokens: number }
+export interface AiUsage {
+  since: string;
+  this_month: { tokens: number; limit: number | null };
+  by_month: (AiUsageRow & { month: string })[];
+  by_task: (AiUsageRow & { agent: string; task: string })[];
+  by_user: (AiUsageRow & { user: string })[];
 }
 
 /* Phase 5: calculation, adjustments, documents, completion ------------------------------------------ */

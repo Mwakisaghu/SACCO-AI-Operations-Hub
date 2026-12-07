@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, GitCompareArrows, History, Link2, Play } from "lucide-react";
+import { ArrowLeft, GitCompareArrows, History, Link2, Play, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Can, ConfirmDialog, EmptyState, ErrorState, PageHeader } from "@/components/common";
@@ -9,16 +9,17 @@ import {
 } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { BR, type ReconMatch, type ReconRun, type ReconTxn, type Reconciliation } from "@/lib/types";
+import { BR, PERM, type ReconMatch, type ReconRun, type ReconTxn, type Reconciliation } from "@/lib/types";
 import { formatDate, formatDateTime, formatMoney, isZeroMoney, subtractMoney, sumMoney } from "@/lib/utils";
 import { BR_API, brPath } from "../api";
 import {
   Amount, ClassBadge, ExceptionTable, Kpi, MATCH_TYPE, REVIEW, Tabs, useReconMeta,
 } from "../components/recon";
+import { ReconciliationAi } from "../components/ReconciliationAi";
 import { ReconciliationStatement } from "../components/ReconciliationStatement";
 import { RECON_STATUS } from "./ReconciliationsPage";
 
-type Tab = "matches" | "unmatched" | "exceptions" | "reconciliation" | "history";
+type Tab = "matches" | "unmatched" | "exceptions" | "reconciliation" | "ai" | "history";
 
 function TxnLines({ txns }: { txns: ReconTxn[] }) {
   return (
@@ -250,6 +251,7 @@ export function ReconciliationWorkspacePage() {
   const { id = "" } = useParams();
   const qc = useQueryClient();
   const meta = useReconMeta();
+  const { can } = useAuth();
   const [tab, setTab] = useState<Tab>("matches");
   const [viewRun, setViewRun] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -353,13 +355,16 @@ export function ReconciliationWorkspacePage() {
               <button className="underline" onClick={() => setViewRun(null)}>Back to the current run</button></Alert>)}
           <Tabs<Tab> value={tab} onChange={setTab} tabs={[
             { value: "matches", label: "Matches" }, { value: "unmatched", label: "Unmatched" },
-            { value: "exceptions", label: "Exceptions" }, { value: "reconciliation", label: "Reconciliation" }, { value: "history", label: <span className="inline-flex items-center gap-1"><History className="h-3.5 w-3.5" />Run history</span> }]} />
+            { value: "exceptions", label: "Exceptions" }, { value: "reconciliation", label: "Reconciliation" },
+            ...(can(PERM.AI_USE) ? [{ value: "ai" as const, label: <span className="inline-flex items-center gap-1"><Sparkles className="h-3.5 w-3.5" />AI assistance</span> }] : []),
+            { value: "history", label: <span className="inline-flex items-center gap-1"><History className="h-3.5 w-3.5" />Run history</span> }]} />
           {runId && tab === "matches" && <MatchesTab rec={rec} runId={runId} readOnly={readOnly} />}
           {runId && tab === "unmatched" && <UnmatchedTab rec={rec} runId={runId} readOnly={readOnly} />}
           {tab === "exceptions" && (
             <ExceptionTable params={{ reconciliation_id: rec.id, ...(viewRun && viewRun !== run.id ? { include_history: "true" } : {}) }}
               emptyText="No open exceptions" />)}
           {tab === "reconciliation" && <ReconciliationStatement rec={rec} />}
+          {tab === "ai" && <ReconciliationAi rec={rec} />}
           {tab === "history" && <HistoryTab rec={rec} viewing={runId ?? ""} onView={(rid) => { setViewRun(rid === run.id ? null : rid); setTab("matches"); }} />}
           {meta.isError && <Alert tone="warning">Could not load classification labels.</Alert>}
         </>

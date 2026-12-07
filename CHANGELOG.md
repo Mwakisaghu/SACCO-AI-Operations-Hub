@@ -2,6 +2,27 @@
 
 All notable changes are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: SemVer.
 
+## [0.7.0] — 2026-12-07 — Phase 6: AI assistance
+
+### Added
+- **AI assistance for a whole reconciliation** (new "AI assistance" tab in the workspace, and the **AI Assistant** page):
+  - **Summary:** where the reconciliation stands, open issues by priority, next steps, evidence still needed
+  - **Management commentary:** formal paragraphs for management or the board, risks and actions, with a "Copy text" button
+  - **Long-outstanding items:** each item older than the threshold or carried from an earlier period, with an assessment, a likely cause (marked as not verified), a recommended action and a priority
+  - **Ask a question:** conversations about one reconciliation, with earlier turns as context, suggested follow-up questions, and a clear flag when the data cannot answer
+  - The engine's figures (statement closing, adjusted balances, difference) are always shown beside the AI, labelled "not from the AI"
+- **Guardrails:**
+  - amounts in an answer that are not in the reconciliation data are reported in a warning
+  - text in descriptions, notes and questions is treated as data (prompt-injection rule)
+  - answers are marked when the reconciliation has changed since they were written
+  - nothing to analyse means no AI call
+- **AI usage** under Administration: requests, failures and tokens by month, task and person; new organisation setting `ai.monthly_token_limit`.
+- API: `question` and `thread_id` on `POST /api/v1/ai/tasks/{agent}/{task}`; `task`, `thread_id` and `limit` filters and a `stale` flag on `GET /api/v1/ai/analyses`; new `GET /api/v1/ai/threads` and `GET /api/v1/ai/usage`.
+- Migration `0007` adds `question`, `thread_id` and `subject_fingerprint` to `ai_analyses`, with two indexes. Additive only.
+
+### Changed
+- The exception "Explain with AI" panel also shows when the item has changed since the explanation.
+
 ## [0.6.0] — 2026-12-07 — Phase 5: Financial reconciliation
 
 ### Added

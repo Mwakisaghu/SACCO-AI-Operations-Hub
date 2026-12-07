@@ -3,6 +3,7 @@ import { PlannedModulePage } from "@/pages/PlannedModulePage";
 import { BR } from "@/lib/types";
 import type { AgentUiManifest } from "../types";
 import { BR_SLUG } from "./api";
+import { AiAssistantPage } from "./pages/AiAssistantPage";
 import { BankAccountsPage } from "./pages/BankAccountsPage";
 import { BankProfilesPage } from "./pages/BankProfilesPage";
 import { ImportCentrePage } from "./pages/ImportCentrePage";
@@ -32,6 +33,6 @@ export const bankReconciliationUi: AgentUiManifest = {
     { path: "reconciliations/:id", element: <ReconciliationWorkspacePage /> },
     { path: "exceptions", element: <ExceptionCentrePage /> },
     { path: "reports", element: <PlannedModulePage title="Reports" phase="Phase 7" description="Excel reconciliation workbooks, PDF reconciliation statements, exception reports and supporting schedules." /> },
-    { path: "ai", element: <PlannedModulePage title="AI Assistant" phase="Phase 6" description="Claude explanations of exceptions and management commentary. Claude never changes figures, confirms matches or approves reconciliations." /> },
+    { path: "ai", element: <AiAssistantPage />, perm: "ai.use" },
   ],
 };

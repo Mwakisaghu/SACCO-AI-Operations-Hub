@@ -34,3 +34,9 @@ class AITask:
     id_fields: tuple[str, ...] = ("transaction_ids",)
     # Optional extra checks on the validated answer; returns (answer, warnings).
     post_validate: Callable[[dict, AIContext], tuple[dict, list[str]]] | None = None
+    # A task that answers a user's question (D-082). The question and up to MAX_TURNS earlier turns of
+    # the same conversation are added to the context by the platform, never by the builder.
+    takes_question: bool = False
+    # Warn when the answer mentions an amount that is not in the context (D-083).
+    check_amounts: bool = True
+    max_tokens: int | None = None      # None: AI_MAX_OUTPUT_TOKENS
