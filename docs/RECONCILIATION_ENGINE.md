@@ -1,4 +1,4 @@
-# Reconciliation engine (Phase 4)
+# Reconciliation engine (Phases 4 and 5)
 
 The matching engine and the exception classifier are pure Python in
 `backend/app/agents/bank_reconciliation/domain/`. They import no database, HTTP, settings or AI
@@ -153,5 +153,101 @@ be run again.
 - Description similarity is character and word based (difflib plus Dice). It is not semantic.
 - Classification word lists are English and generic. They will be tuned once real SACCO
   statements are available.
-- Reconciliation balances and adjustments arrive in Phase 5 (no approval stage, D-058). Phase 4
-  shows open exception values, not an adjusted balance.
+
+## 10. The reconciliation calculation (Phase 5)
+
+The calculation is pure Python in `domain/calculation.py`: `Decimal` only (floats are refused),
+with no database and no AI. It has its own tests in `tests/test_calculation_engine.py`.
+
+```
+Adjusted bank balance     = statement closing balance at period end
+                            + deposits in transit
+                            - unpresented payments
+                            ± bank errors
+Adjusted cashbook balance = cashbook closing balance at period end
+                            + bank credits not yet in the cashbook
+                            - bank debits not yet in the cashbook
+                            ± cashbook corrections
+Difference                = adjusted bank - adjusted cashbook
+Balanced                  = |difference| <= bank_reconciliation.reconciliation.balance_precision (0.01)
+```
+
+Every component is the sum of its **adjustments**. Each adjustment is signed in the usual
+convention (+ = money into the bank), so unpresented payments and unrecorded bank debits are
+negative. The screen shows them as deductions in brackets.
+
+### Balances at the period end
+
+- **Statement:** the closing balance of the latest statement covering the period. If that
+  statement runs past the period end, the transactions dated after it are removed from the closing
+  balance, and a note says so.
+- **Cashbook:** the closing balance of the latest cashbook import. If it was not supplied, it is
+  calculated as the opening balance plus the imported entries, with a note. Entries after the
+  period end are removed in the same way.
+- If either balance is unknown, the reconciliation cannot balance.
+
+### Adjustments
+
+**Proposed by the system.** Each open exception gets a proposal according to its classification.
+For prior-period items, the classification they had when first raised is used.
+
+| Classification | Side | Proposal |
+|---|---|---|
+| Deposit in transit (positive) | cashbook | + deposits in transit |
+| Unpresented payment (negative) | cashbook | − unpresented payments |
+| Bank charge / direct debit (negative) | bank | − unrecorded bank debits |
+| Direct bank credit (positive) | bank | + unrecorded bank credits |
+| Duplicate bank transaction | bank | bank error reversing the duplicate |
+| Duplicate cashbook transaction | cashbook | cashbook correction reversing the duplicate |
+| Unidentified, amount or date discrepancy, bank error, cashbook error | either | **none.** A person must record an adjustment with evidence |
+
+Proposals stay in step with the exceptions after every run, review action and reclassification:
+- If an item is matched later, its proposal becomes `void`.
+- If its classification changes, the proposal changes, and an accepted one goes back to `proposed`.
+- A rejected proposal is never proposed again for the same amount.
+
+**Recorded by people.** Manual adjustments are typically bank errors and cashbook corrections.
+They need either a linked transaction from the current run, or at least one attached supporting
+document, before the reconciliation can be completed. The amount must have the right sign for its
+type.
+
+**No double counting.** A transaction can back at most one active (proposed or accepted)
+adjustment. This is enforced by partial unique indexes in the database and checked again in the
+calculation.
+
+**No journals.** Adjustments explain the reconciliation; they never change a source transaction or
+post anything. Phase 7 turns accepted bank-side items into Business Central import files.
+
+### Supporting documents
+
+- **Accepted file types:** PDF, PNG, JPEG, XLSX, DOCX, CSV and TXT.
+- **Upload checks:**
+  - the content must match the extension
+  - Office files containing macros, and archives that expand to unsafe sizes, are refused
+  - file names are cleaned
+  - the size limit is `MAX_UPLOAD_MB`
+- **Storage:** files go through the platform storage, with a SHA-256 hash that is checked again on
+  download. They download as attachments, with `nosniff`.
+- **What a document attaches to:** an exception's transaction (so it survives re-runs), an
+  adjustment, or the reconciliation.
+- **Removing:** needs a reason. The stored file is kept for the audit trail.
+
+### Completion (no approval stage, D-058)
+
+**Mark complete** is available to any user when all of these hold:
+- the latest run has completed;
+- no suggested matches are waiting for a decision;
+- no proposed adjustments are waiting for a decision;
+- every manual adjustment has evidence;
+- there are no calculation problems;
+- the adjusted balances agree within the precision.
+
+When it is marked complete, the calculation is stored in `reconciliation_completions` and the
+reconciliation is locked. Locked means no runs, reviews, exception changes, adjustments or document
+uploads.
+
+**Reopen** needs a reason and stores the calculation as it stood. Both actions are audited.
+
+The next period's carry-forward always uses the previous reconciliation's current run, whether it
+is completed or not.
+

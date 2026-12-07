@@ -16,6 +16,8 @@ class P:
     MATCH_REVIEW = "bank_reconciliation.match.review"
     MATCH_REVERSE = "bank_reconciliation.match.reverse"
     EXCEPTION_MANAGE = "bank_reconciliation.exception.manage"
+    ADJUST = "bank_reconciliation.adjustment.manage"
+    COMPLETE = "bank_reconciliation.complete"
     REPORT_VIEW = "bank_reconciliation.report.view"
     REPORT_GENERATE = "bank_reconciliation.report.generate"
 
@@ -28,6 +30,8 @@ DESCRIPTIONS = {
     P.RUN: "Create reconciliations and run matching",
     P.MATCH_REVIEW: "Confirm or reject proposed matches",
     P.MATCH_REVERSE: "Reverse confirmed matches (a reason is always required)",
+    P.ADJUST: "Review, accept, reject and record reconciliation adjustments",
+    P.COMPLETE: "Mark reconciliations complete and reopen them (a reason is required to reopen)",
     P.EXCEPTION_MANAGE: "Classify, annotate and resolve exceptions",
     P.REPORT_VIEW: "View and download reconciliation reports",
     P.REPORT_GENERATE: "Generate reconciliation reports",

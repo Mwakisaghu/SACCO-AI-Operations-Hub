@@ -164,3 +164,62 @@ describe("AI assistance panel", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("Reconciliation statement", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const rec = { id: "r1", bank_account_id: "a1", period_start: "2026-10-01", period_end: "2026-10-31", status: "in_progress",
+    current_run_id: "run1", previous_reconciliation_id: null, notes: null, created_at: "2026-11-01T00:00:00Z",
+    bank_account: { id: "a1", bank_name: "NCBA Bank", account_name: "Ops", account_number: "1000000001", currency: "KES" },
+    current_run: null } as const;
+  const comps = [
+    { code: "deposits_in_transit", label: "Add: deposits in transit", side: "bank", total: "49750.00", count: 1, lines: [] },
+    { code: "unpresented_payments", label: "Less: unpresented payments", side: "bank", total: "-27500.00", count: 1, lines: [] },
+    { code: "bank_errors", label: "Add/(less): bank errors", side: "bank", total: "0.00", count: 0, lines: [] },
+    { code: "unrecorded_bank_credits", label: "Add: bank credits not yet in the cashbook", side: "cashbook", total: "62140.00", count: 2, lines: [] },
+    { code: "unrecorded_bank_debits", label: "Less: bank debits not yet in the cashbook", side: "cashbook", total: "-1437.50", count: 2, lines: [] },
+    { code: "cashbook_corrections", label: "Add/(less): cashbook corrections", side: "cashbook", total: "0.00", count: 0, lines: [] },
+  ];
+  const calc = (over: Record<string, unknown>) => ({ reconciliation_id: "r1", status: "in_progress", currency: "KES", available: true,
+    completed_at: null, completed_by: null, statement_opening: "1250000.00", statement_closing: "1527802.50",
+    cashbook_opening: "1250000.00", cashbook_closing: "1489350.00", components: comps, adjusted_bank: "1550052.50",
+    adjusted_cashbook: "1550052.50", difference: "0.00", precision: "0.01", balanced: true, problems: [], notes: [],
+    unexplained_items: [], blockers: [], can_complete: true, run_number: 1, ...over });
+  const mockApi = (c: Record<string, unknown>) => vi.spyOn(api, "get").mockImplementation(async (path: string) => {
+    if (path.endsWith("/calculation")) return c as never;
+    return [] as never;
+  });
+
+  it("shows both adjusted balances, deductions in brackets and a ready state", async () => {
+    mockApi(calc({}));
+    const { ReconciliationStatement } = await import("@/agents/bank-reconciliation/components/ReconciliationStatement");
+    renderWithAuth(<ReconciliationStatement rec={rec as never} />, membership("member", ["bank_reconciliation.complete", "bank_reconciliation.adjustment.manage"]));
+    expect(await screen.findByText("Ready to complete")).toBeInTheDocument();
+    expect(screen.getAllByText("1,550,052.50")).toHaveLength(2);
+    expect(screen.getByText("(27,500.00)")).toBeInTheDocument();
+    expect(screen.getByText("Balanced")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Mark complete/ })).toBeEnabled();
+  });
+
+  it("lists blockers and disables completion when not balanced", async () => {
+    mockApi(calc({ difference: "-187.50", balanced: false, can_complete: false,
+      blockers: ["The adjusted balances differ by -187.50 (allowed: 0.01). Explain the remaining items before completing."],
+      unexplained_items: [{ exception_id: "e1", side: "bank", date: "2026-10-31", reference: "EXD3110", description: "Excise duty",
+        amount: "-187.50", classification: "unidentified", classification_label: "Unidentified Transactions" }] }));
+    const { ReconciliationStatement } = await import("@/agents/bank-reconciliation/components/ReconciliationStatement");
+    renderWithAuth(<ReconciliationStatement rec={rec as never} />, membership("member", ["bank_reconciliation.complete"]));
+    expect(await screen.findByText("Before this reconciliation can be completed")).toBeInTheDocument();
+    expect(screen.getByText(/differ by -187.50/)).toBeInTheDocument();
+    expect(screen.getByText("Not balanced")).toBeInTheDocument();
+    expect(screen.getByText("Items with no adjustment (1)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Mark complete/ })).toBeDisabled();
+  });
+
+  it("shows the locked state with a reopen action once completed", async () => {
+    mockApi(calc({ status: "completed", completed_by: "Faith Officer", completed_at: "2026-11-02T09:00:00Z", can_complete: false }));
+    const { ReconciliationStatement } = await import("@/agents/bank-reconciliation/components/ReconciliationStatement");
+    renderWithAuth(<ReconciliationStatement rec={{ ...rec, status: "completed" } as never} />, membership("member", ["bank_reconciliation.complete"]));
+    expect(await screen.findByText(/Completed by Faith Officer/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Reopen/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Mark complete/ })).not.toBeInTheDocument();
+  });
+});

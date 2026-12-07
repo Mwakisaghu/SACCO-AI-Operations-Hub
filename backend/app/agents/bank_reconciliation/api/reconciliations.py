@@ -79,7 +79,7 @@ def rec_out(svc: ReconciliationService, rec, *, detail=False) -> dict:
     out = {"id": rec.id, "bank_account_id": rec.bank_account_id, "period_start": rec.period_start,
            "period_end": rec.period_end, "status": rec.status, "current_run_id": rec.current_run_id,
            "previous_reconciliation_id": rec.previous_reconciliation_id, "notes": rec.notes,
-           "created_at": rec.created_at, "updated_at": rec.updated_at,
+           "created_at": rec.created_at, "updated_at": rec.updated_at, "completed_at": rec.completed_at,
            "bank_account": {"id": acct.id, "bank_name": acct.bank_name, "account_name": acct.account_name,
                             "account_number": acct.account_number, "currency": acct.currency}}
     current = svc.db.get(ReconciliationRun, rec.current_run_id) if rec.current_run_id else None

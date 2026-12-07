@@ -2,6 +2,34 @@
 
 All notable changes are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: SemVer.
 
+## [0.6.0] — 2026-12-07 — Phase 5: Financial reconciliation
+
+### Added
+- **Calculation engine** (pure, Decimal):
+  - adjusted bank balance (statement closing + deposits in transit − unpresented payments ± bank errors)
+  - adjusted cashbook balance (cashbook closing + unrecorded bank credits − unrecorded bank debits ± cashbook corrections)
+  - each component shown with its items, and the remaining difference checked against `balance_precision`
+  - statement and cashbook balances taken back to the period end when a source runs past it
+- **Adjustments:**
+  - proposed automatically from classified exceptions; unknown items are never assumed to be timing differences
+  - accept (singly or all), reject with a reason, restore
+  - manual adjustments, such as bank errors and cashbook corrections, need a linked transaction or a document
+  - one active adjustment per transaction, enforced in the database
+  - decisions survive re-runs
+- **Supporting documents:** PDF, images, XLSX, DOCX, CSV and TXT, checked by content (macro and zip-bomb protection), with a SHA-256 hash checked on download. They attach to exceptions (surviving re-runs) and to adjustments, and are removed only with a reason.
+- **Completion:**
+  - any user marks a reconciliation complete once it balances and nothing awaits review
+  - the reconciliation is then locked, with the calculation snapshot stored
+  - reopening needs a reason, and both actions are audited
+  - no approval stage (D-058, confirmed)
+- **UI:**
+  - a new **Reconciliation** tab: the bank and cashbook columns, the difference, what still blocks completion, unexplained items, adjustments with actions, the record-adjustment dialog, and completion history
+  - documents in the exception dialog
+  - the "Completed" status
+- Migration `0006` adds `adjustments`, `supporting_documents` and `reconciliation_completions`, and the permissions `adjustment.manage` and `complete`.
+- Python version check: the backend stops with a clear message outside 3.12–3.14.
+- Docs: Phase 5 section in RECONCILIATION_ENGINE.md; decisions D-072 to D-081.
+
 ## [0.5.0] — 2026-12-07 — Platform update: simplified access, Neon, AI foundation
 
 ### Changed

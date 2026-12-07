@@ -113,7 +113,7 @@ class ExceptionService:
         return reason.strip()
 
     def reclassify(self, exception_id, classification: str, reason: str):
-        e, _ = self._editable(exception_id)
+        e, rec = self._editable(exception_id)
         reason = self._reason(reason)
         if classification not in CLASSIFICATIONS:
             raise ValidationFailed(f"Unknown classification '{classification}'")
@@ -124,6 +124,11 @@ class ExceptionService:
         e.manually_classified = classification != e.system_classification
         e.updated_by = self.ctx.actor.user_id
         self._audit("exception.reclassified", e, reason, {"from": before, "to": classification})
+        self.db.flush()
+        from app.agents.bank_reconciliation.models import ReconciliationRun
+        from app.agents.bank_reconciliation.services.financial import refresh_adjustments
+
+        refresh_adjustments(self.db, rec, self.db.get(ReconciliationRun, e.run_id))
         self.db.commit()
         return e
 

@@ -55,7 +55,7 @@ Nothing that worked was discarded. Tables and data are unchanged apart from the 
 │   ingestion.py    bank statement + cashbook schemas, normalisation, checks     │
 │   models.py       bank_accounts, statements, transactions…                     │
 │   api/            bank accounts, imports, templates…                           │
-│   domain/         matching + classification (calculations: Phase 5); no I/O   │
+│   domain/         matching, classification, calculation; pure, no I/O         │
 │   ai.py           AI tasks (context builders, prompts, answer models)          │
 │ loan_repayment_reconciliation/ … (future)                                      │
 ├────────────────────────────────────────────────────────────────────────────────┤
@@ -190,7 +190,7 @@ runs them, and persists the result as a new run through the platform job runner
 
 **Platform:** `organisations`, `users`, `roles`, `permissions`, `role_permissions`, `user_organisations`, `user_sessions`, `password_reset_tokens`, `audit_logs`, `system_settings`, `organisation_agents`, `uploaded_files`, `import_profiles`, `import_batches`, `import_rows`, `operation_runs`, `ai_analyses`.
 
-**Bank Reconciliation agent:** `bank_accounts`, `cashbook_accounts`, `bank_profiles`, `bank_statements`, `cashbook_extracts`, `bank_transactions`, `cashbook_transactions`, `reconciliations`, `reconciliation_runs`, `reconciliation_matches`, `match_items`, `match_evidence`, `exceptions`, `investigation_notes`. Planned for Phase 5: `adjustments` and `supporting_documents`. No `approvals` table (D-058).
+**Bank Reconciliation agent:** `bank_accounts`, `cashbook_accounts`, `bank_profiles`, `bank_statements`, `cashbook_extracts`, `bank_transactions`, `cashbook_transactions`, `reconciliations`, `reconciliation_runs`, `reconciliation_matches`, `match_items`, `match_evidence`, `exceptions`, `investigation_notes`, `adjustments`, `supporting_documents`, `reconciliation_completions`. No `approvals` table (D-058).
 
 Conventions: UUID keys, timestamps, soft delete on master data, `NUMERIC(20,2)` ↔ `Decimal` ↔ JSON strings, and one Alembic migration per schema change.
 

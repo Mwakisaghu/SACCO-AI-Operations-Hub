@@ -73,3 +73,14 @@
 | D-069 | Business Central integration means **import files** (for example general journal lines for bank charges), produced by deterministic code from validated data, with configurable columns. Nothing is posted automatically | Matches how SACCOs load Excel templates into Business Central today, and keeps people in control |
 | D-070 | Frontend declares its Node requirement (`engines`, `.nvmrc`) and uses `engine-strict` | An old Node silently skipped the build tool's native binary (reported on Windows with Node 20.13) |
 | D-071 | GitHub Actions runs the full backend and frontend suites on a disposable PostgreSQL | Fast full test runs without a local database; Neon is too slow for the whole suite |
+| D-072 | Phase 5 has no approval stage (confirmed 2026-12-07): any user marks a reconciliation complete when it balances and nothing awaits review; reopening needs a reason | The user confirmed D-058 when asked |
+| D-073 | The calculation is pure (`domain/calculation.py`), Decimal only, built entirely from adjustments; balanced = \|difference\| <= `balance_precision` | Independently testable; every figure traces to an adjustment |
+| D-074 | System adjustments are *proposed* from classified exceptions by a fixed mapping; unknown meanings (unidentified, discrepancies, errors) get no automatic adjustment | Never treat every unmatched item as a timing difference; unexplained items keep the reconciliation unbalanced |
+| D-075 | Adjustments belong to the reconciliation, not to a run, and are kept in step with the current run; rejections are respected on re-runs | Re-running must not undo review work |
+| D-076 | One active adjustment per transaction, enforced by partial unique indexes and re-checked in the calculation | Prevents duplicate adjustment application |
+| D-077 | Manual adjustments need a linked transaction or a supporting document before completion | Every adjustment links to its supporting transaction or evidence |
+| D-078 | Statement and cashbook balances are taken back to the period end when a source runs past it | Correct period-end balances without asking users to split files |
+| D-079 | Supporting documents: allow-listed types checked by content, macro and zip-bomb protection, SHA-256 verified on download, attachment-only downloads, soft removal with reason | Upload security requirements; audit trail |
+| D-080 | Completion stores a calculation snapshot (`reconciliation_completions`) and locks the reconciliation until reopened | Historical results are never overwritten |
+| D-081 | Supported Python is 3.12–3.14 (tested on 3.12 and 3.13); the backend stops with a clear message otherwise | Python 3.15 lacks wheels for pinned packages (reported on Windows) |
+
