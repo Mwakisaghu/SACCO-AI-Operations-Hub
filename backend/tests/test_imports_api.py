@@ -415,7 +415,11 @@ def test_profile_versioning_and_retirement(client, setup, login):
     again = upload(client, s["h"], s["acct"]["id"], statement_csv(GOOD_ROWS)).json()
     assert again["status"] == "needs_mapping"                  # retired profiles are not auto-applied
     schemas = client.get("/api/v1/ingestion/schemas", headers=s["h"]).json()
-    assert {x["code"] for x in schemas} == {"bank_reconciliation.bank_statement", "bank_reconciliation.cashbook"}
+    codes = {x["code"] for x in schemas}
+    assert {"bank_reconciliation.bank_statement", "bank_reconciliation.cashbook"} <= codes
+    assert {c for c in codes if c.startswith("financial_reporting.")} == {
+        f"financial_reporting.{k}" for k in ("chart_of_accounts", "trial_balance", "gl_entries", "fixed_assets",
+                                             "loan_portfolio", "account_mapping")}
 
 
 def test_import_actions_are_audited(client, setup, login):

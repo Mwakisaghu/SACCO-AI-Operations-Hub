@@ -1,0 +1,118 @@
+Entry No.,Posting Date,Document No.,G/L Account No.,Description,Debit Amount,Credit Amount,Global Dimension 1 Code
+1,2025-12-31,OB-2025,1010,Opening balance,250000,,
+2,2025-12-31,OB-2025,1020,Opening balance,12800000,,
+3,2025-12-31,OB-2025,1030,Opening balance,1950000,,
+4,2025-12-31,OB-2025,1040,Opening balance,300000,,
+5,2025-12-31,OB-2025,1110,Opening balance,5000000,,
+6,2025-12-31,OB-2025,1210,Opening balance,62000000,,
+7,2025-12-31,OB-2025,1220,Opening balance,6500000,,
+8,2025-12-31,OB-2025,1230,Opening balance,4500000,,
+9,2025-12-31,OB-2025,1290,Opening balance,,2190000,
+10,2025-12-31,OB-2025,1310,Opening balance,820000,,
+11,2025-12-31,OB-2025,1320,Opening balance,180000,,
+12,2025-12-31,OB-2025,1410,Opening balance,1500000,,
+13,2025-12-31,OB-2025,1510,Opening balance,12000000,,
+14,2025-12-31,OB-2025,1520,Opening balance,1800000,,
+15,2025-12-31,OB-2025,1530,Opening balance,1200000,,
+16,2025-12-31,OB-2025,1590,Opening balance,,3600000,
+17,2025-12-31,OB-2025,1610,Opening balance,900000,,
+18,2025-12-31,OB-2025,2010,Opening balance,,76000000,
+19,2025-12-31,OB-2025,2020,Opening balance,,6200000,
+20,2025-12-31,OB-2025,2110,Opening balance,,640000,
+21,2025-12-31,OB-2025,2120,Opening balance,,310000,
+22,2025-12-31,OB-2025,2130,Opening balance,,5440000,
+23,2025-12-31,OB-2025,2150,Opening balance,,420000,
+24,2025-12-31,OB-2025,2210,Opening balance,,4000000,
+25,2025-12-31,OB-2025,3010,Opening balance,,6800000,
+26,2025-12-31,OB-2025,3110,Opening balance,,2600000,
+27,2025-12-31,OB-2025,3210,Opening balance,,3500000,
+28,2026-01-10,LD-001,1210,Development loans disbursed,9000000,,
+29,2026-01-10,LD-001,1020,Development loans disbursed,,9000000,
+30,2026-01-08,LD-002,1230,School fees loans disbursed,3600000,,
+31,2026-01-08,LD-002,1020,School fees loans disbursed,,3600000,
+32,2026-02-05,LD-003,1220,Emergency loans disbursed,2100000,,
+33,2026-02-05,LD-003,1040,Emergency loans disbursed,,2100000,
+34,2026-03-25,LR-001,1020,Development loan repayments,5400000,,
+35,2026-03-25,LR-001,1210,Development loan repayments,,5400000,
+36,2026-03-25,LR-002,1040,Emergency loan repayments,1900000,,
+37,2026-03-25,LR-002,1220,Emergency loan repayments,,1900000,
+38,2026-03-25,LR-003,1030,School fees loan repayments,1700000,,
+39,2026-03-25,LR-003,1230,School fees loan repayments,,1700000,
+40,2026-03-31,INT-001,1310,Interest charged on loans,3600000,,
+41,2026-03-31,INT-001,4010,Interest charged on loans,,2400000,NRB
+42,2026-03-31,INT-001,4010,Interest charged on loans,,1200000,NKR
+43,2026-03-28,INT-002,1020,Loan interest received,3280000,,
+44,2026-03-28,INT-002,1310,Loan interest received,,3280000,
+45,2026-03-31,FD-001,1020,Fixed deposit interest,112500,,
+46,2026-03-31,FD-001,4020,Fixed deposit interest,,112500,NRB
+47,2026-03-31,FEE-001,1020,Loan processing fees,294000,,
+48,2026-03-31,FEE-001,4110,Loan processing fees,,194000,NRB
+49,2026-03-31,FEE-001,4110,Loan processing fees,,100000,NKR
+50,2026-03-31,FEE-002,1040,M-Pesa commission,58000,,
+51,2026-03-31,FEE-002,4120,M-Pesa commission,,58000,NRB
+52,2026-02-15,FEE-003,1030,Entrance fees,21000,,
+53,2026-02-15,FEE-003,4210,Entrance fees,,21000,NKR
+54,2026-03-31,DEP-001,1020,Member deposits received,4600000,,
+55,2026-03-31,DEP-001,2010,Member deposits received,,4600000,
+56,2026-03-20,DEP-002,2010,Deposit refunds to withdrawn members,950000,,
+57,2026-03-20,DEP-002,1020,Deposit refunds to withdrawn members,,950000,
+58,2026-03-31,SAV-001,1040,FOSA savings deposits,3400000,,
+59,2026-03-31,SAV-001,2020,FOSA savings deposits,,3400000,
+60,2026-03-31,SAV-002,2020,FOSA savings withdrawals,2950000,,
+61,2026-03-31,SAV-002,1040,FOSA savings withdrawals,,2950000,
+62,2026-03-31,SHR-001,1030,Share capital contributions,380000,,
+63,2026-03-31,SHR-001,3010,Share capital contributions,,380000,
+64,2026-03-15,IOD-001,2130,Interest on deposits for 2025 paid,5440000,,
+65,2026-03-15,IOD-001,1020,Interest on deposits for 2025 paid,,5440000,
+66,2026-03-31,IOD-002,5010,Interest on deposits accrued for Q1,800000,,NRB
+67,2026-03-31,IOD-002,5010,Interest on deposits accrued for Q1,390000,,NKR
+68,2026-03-31,IOD-002,2130,Interest on deposits accrued for Q1,,1190000,
+69,2026-03-31,BL-001,5020,Bank loan interest,96000,,NRB
+70,2026-03-31,BL-001,1020,Bank loan interest,,96000,
+71,2026-03-31,BL-002,2210,Bank loan principal repaid,500000,,
+72,2026-03-31,BL-002,1020,Bank loan principal repaid,,500000,
+73,2026-03-31,PRV-001,5110,Loan loss provision charge,310000,,NRB
+74,2026-03-31,PRV-001,1290,Loan loss provision charge,,310000,
+75,2026-03-31,PRV-002,1290,Loans written off,120000,,
+76,2026-03-31,PRV-002,1210,Loans written off,,120000,
+77,2026-03-28,SAL-001,5210,Salaries for Q1,720000,,NRB
+78,2026-03-28,SAL-001,5210,Salaries for Q1,360000,,NKR
+79,2026-03-28,SAL-001,1020,Salaries for Q1,,1080000,
+80,2026-03-28,MED-001,5220,Staff medical cover,180000,,NRB
+81,2026-03-28,MED-001,1020,Staff medical cover,,180000,
+82,2026-03-28,NSSF-001,5230,NSSF and pension,90000,,NRB
+83,2026-03-28,NSSF-001,1020,NSSF and pension,,90000,
+84,2026-03-10,ADM-001,5310,Electricity and water,66000,,NRB
+85,2026-03-10,ADM-001,1030,Electricity and water,,66000,
+86,2026-02-20,ADM-002,5320,Stationery on credit,48000,,NKR
+87,2026-02-20,ADM-002,2110,Stationery on credit,,48000,
+88,2026-03-31,ADM-003,5340,Bank charges,24500,,NRB
+89,2026-03-31,ADM-003,1020,Bank charges,,24500,
+90,2026-03-21,AGM-001,5330,Annual general meeting,410000,,NRB
+91,2026-03-21,AGM-001,1030,Annual general meeting,,410000,
+92,2026-01-31,PAY-001,2110,Suppliers paid,380000,,
+93,2026-01-31,PAY-001,1020,Suppliers paid,,380000,
+94,2026-01-31,PAY-002,2120,Accrued expenses settled,310000,,
+95,2026-01-31,PAY-002,1020,Accrued expenses settled,,310000,
+96,2026-03-31,ACR-001,5350,Audit fee accrual,75000,,NRB
+97,2026-03-31,ACR-001,2120,Audit fee accrual,,75000,
+98,2026-03-31,DPR-001,5410,Depreciation for Q1,225000,,NRB
+99,2026-03-31,DPR-001,1590,Depreciation for Q1,,225000,
+100,2026-02-12,FA-001,1530,Computers purchased,420000,,
+101,2026-02-12,FA-001,1020,Computers purchased,,420000,
+102,2026-02-27,FA-002,1020,Disposal of office furniture,35000,,
+103,2026-02-27,FA-002,1590,Disposal of office furniture,180000,,
+104,2026-02-27,FA-002,1520,Disposal of office furniture,,200000,
+105,2026-02-27,FA-002,4310,Disposal of office furniture,,15000,NRB
+106,2026-01-15,PRE-001,1320,Insurance premium prepaid,120000,,
+107,2026-01-15,PRE-001,1020,Insurance premium prepaid,,120000,
+108,2026-03-31,PRE-002,5360,Insurance for Q1,75000,,NRB
+109,2026-03-31,PRE-002,1320,Insurance for Q1,,75000,
+110,2026-03-31,TAX-001,5510,Income tax for Q1,69300,,NRB
+111,2026-03-31,TAX-001,2150,Income tax for Q1,,69300,
+112,2026-03-30,TAX-002,2150,2025 income tax paid,420000,,
+113,2026-03-30,TAX-002,1020,2025 income tax paid,,420000,
+114,2026-03-21,DIV-001,3210,Dividends on shares declared,680000,,
+115,2026-03-21,DIV-001,2130,Dividends on shares declared,,680000,
+116,2026-03-31,DIV-002,2130,Dividends on shares paid,680000,,
+117,2026-03-31,DIV-002,1020,Dividends on shares paid,,680000,

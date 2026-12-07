@@ -2,9 +2,13 @@
 
 A SaaS or self-hosted platform that replaces repetitive Excel-based SACCO processes. Staff choose an operation, upload the relevant files, run a specialised AI-assisted **agent**, review the results and exceptions, and download clean, validated outputs ready to import into **Microsoft Dynamics 365 Business Central**.
 
-**First agent: Bank Reconciliation.** It matches bank statements to the cashbook, investigates exceptions and produces the reconciliation statement and schedules. A deterministic engine computes every figure, and Claude explains but is **never the source of truth for any figure**.
+**Agents:**
+- **Bank Reconciliation** matches bank statements to the cashbook, investigates exceptions and produces the reconciliation statement and schedules.
+- **Financial Reporting** (new in 1.1.0-rc.1) prepares the statements of financial position, comprehensive income, cash flows and changes in equity, the trial balance, supporting schedules, variance analysis and SACCO indicators from Business Central (or other) exports, with validation exceptions, Excel and PDF packs and editable AI commentary. See [docs/agents/FINANCIAL_REPORTING.md](docs/agents/FINANCIAL_REPORTING.md).
 
-> **Status: v1.0.0-rc.1 (Release 1 candidate).** Bank Reconciliation Phases 1–8 are complete:
+In every agent a deterministic Decimal engine computes every figure; Claude explains but is **never the source of truth for any figure**.
+
+> **Status: v1.1.0-rc.1.** Release 2 adds the Financial Reporting agent (complete and tested with synthetic data; not yet tested with a real Business Central export). Release 1 (Bank Reconciliation) remains a candidate until its release checklist is done. Bank Reconciliation Phases 1–8 are complete:
 > - imports: Excel, CSV, TXT, PDF with OCR, MT940, camt.053, OFX and XML
 > - NCBA, KCB, Co-op and Equity profiles, all **unverified**
 > - the deterministic matching engine and the Exception Centre
@@ -13,13 +17,13 @@ A SaaS or self-hosted platform that replaces repetitive Excel-based SACCO proces
 > - production readiness: S3-compatible storage, SMTP email, the retention purge, a security review, Docker images and Compose tested, user and administrator guides. Final 1.0.0 follows the [release checklist](docs/RELEASE_CHECKLIST.md)
 > - reports: the 13-sheet Excel workbook, PDF statement and exception report, and Business Central general journal files for accepted adjustments (never posted). See [docs/REPORTS.md](docs/REPORTS.md)
 >
-> v0.5 adds: two roles with no approval stages; Neon-ready database configuration; the AI layer foundation, with "Explain this exception". Loan Repayment (check-off) Reconciliation is the confirmed second agent. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+> v0.5 adds: two roles with no approval stages; Neon-ready database configuration; the AI layer foundation, with "Explain this exception". Loan Repayment (check-off) Reconciliation follows Financial Reporting. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Repository layout
 
 ```
 backend/app/platform/   shared services: auth, tenancy, permissions, audit, settings, agent registry, storage, ingestion, jobs, AI layer
-backend/app/agents/     one package per agent (bank_reconciliation/ today)
+backend/app/agents/     one package per agent (bank_reconciliation/, financial_reporting/)
 frontend/src/agents/    each agent's UI manifest and pages
 frontend/src/components shared UI incl. ingestion (mapping editor, validation report)
 docs/                   architecture, roadmap, decisions, deployment, product PRDs
@@ -92,7 +96,8 @@ See [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-the-agent-contract). In sh
 
 ## Documentation
 
-- [docs/USER_GUIDE.md](docs/USER_GUIDE.md): the monthly reconciliation, step by step, for finance staff
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md): the monthly reconciliation and financial reporting, step by step, for finance staff
+- [docs/agents/FINANCIAL_REPORTING.md](docs/agents/FINANCIAL_REPORTING.md): Financial Reporting agent: imports, mapping, template, calculation methods, checks, AI, reports, API
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): administrator guide: installation, configuration, S3, email, retention, backup and restore, operations
 - [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md): what is done and what still needs your data before 1.0.0
 - [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md): Phase 8 security review and residual risks
@@ -107,7 +112,7 @@ See [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-the-agent-contract). In sh
 - [docs/ROADMAP.md](docs/ROADMAP.md): phases and future agents
 - [docs/BANK_PROFILES.md](docs/BANK_PROFILES.md): formats, bank profiles, **validation status and limitations**
 - [docs/BUSINESS_CENTRAL_CASHBOOK.md](docs/BUSINESS_CENTRAL_CASHBOOK.md): Business Central export and mapping
-- [docs/agents/LOAN_REPAYMENT_RECONCILIATION.md](docs/agents/LOAN_REPAYMENT_RECONCILIATION.md): second agent scope
+- [docs/agents/LOAN_REPAYMENT_RECONCILIATION.md](docs/agents/LOAN_REPAYMENT_RECONCILIATION.md): next agent's scope
 - [docs/DECISIONS.md](docs/DECISIONS.md): technical decisions
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) · [CHANGELOG.md](CHANGELOG.md)
 

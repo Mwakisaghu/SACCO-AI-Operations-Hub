@@ -1,6 +1,6 @@
 # Roadmap — SACCO AI Operations Hub
 
-Goal: **replace repetitive Excel-based SACCO processes with specialised agents that produce clean, validated outputs ready to import into Microsoft Dynamics 365 Business Central.** Priority: a fully working Bank Reconciliation agent first, then Loan Repayment (check-off) Reconciliation. Platform services are built alongside the agent phase that first needs them (see ARCHITECTURE.md §6). No approval workflows or elaborate roles (D-057, D-058).
+Goal: **replace repetitive Excel-based SACCO processes with specialised agents that produce clean, validated outputs ready to import into Microsoft Dynamics 365 Business Central.** Priority: a fully working Bank Reconciliation agent first, then Financial Reporting (built in 1.1.0-rc.1), then Loan Repayment (check-off) Reconciliation. Platform services are built alongside the agent phase that first needs them (see ARCHITECTURE.md §6). No approval workflows or elaborate roles (D-057, D-058).
 
 ## Release 1 — Bank Reconciliation agent
 
@@ -16,18 +16,30 @@ Goal: **replace repetitive Excel-based SACCO processes with specialised agents t
 | 7 Reports and Business Central outputs | 13-sheet Excel workbook, PDF statement, PDF exception report, schedules; **Business Central import templates** (for example general journal lines for bank charges and direct credits; configurable columns; never posted automatically) | **Deliverables framework** (generated files, checksums, download audit, report history) | ✅ Done (v0.8.0) |
 | 8 Production readiness | Full scenario test matrix, user and administrator guides, release checklist | Security review and fixes, **S3-compatible storage**, **SMTP email**, **retention purge**, Docker images built and Compose tested, CI audits | ✅ Done (v1.0.0-rc.1); final 1.0.0 after the release checklist's section C |
 
-## Release 2+ — further agents (each reuses the platform)
+## Release 2 — Financial Reporting agent (v1.1.0-rc.1)
+
+| Area | Delivered | Status |
+|---|---|---|
+| Imports | Chart of accounts, trial balance (actual, comparative, opening or budget), G/L entries (with history or an opening dataset), fixed asset register, loan portfolio, account mappings; Excel and CSV; saved layouts | ✅ Done |
+| Mapping and template | Account-to-line mapping with effective dates, rule-based suggestions with confidence (reviewed by people), CSV export/import; versioned, validated reporting template (default SACCO IFRS-style structure) | ✅ Done |
+| Engine | Trial balance, financial position, comprehensive income, cash flows (indirect), changes in equity, 14 schedules, comparatives, budget variance, year to date, indicators, segment analysis, dimension filters | ✅ Done |
+| Validation | 17 exception categories with amounts, source rows and steps; review notes; runs immutable | ✅ Done |
+| AI | Summary, movements, data quality, draft commentary (copied and edited by people, labelled by origin), questions | ✅ Done |
+| Reports | 12-sheet Excel pack; PDF statements, pack, trial balance, schedules, variance, validation, commentary | ✅ Done |
+| Web app | Dashboard, data imports, account mapping, runs and workspace, validation centre, reports, template | ✅ Done |
+| Acceptance | A real Business Central export, SASRA definitions checked by your team, user acceptance | ⏳ Needs your data |
+
+## Release 3+ — further agents (each reuses the platform)
 
 | Agent | Reuses | New work |
 |---|---|---|
-| **Loan Repayment Reconciliation / check-off (confirmed 2nd)** | Ingestion (bank/M-Pesa/payroll check-off files), Mapping Studio, operation runs, job runner, matching patterns, reports, AI layer, Business Central templates | Loan ledger schema, allocation rules, check-off variance explanations |
+| **Loan Repayment Reconciliation / check-off (next)** | Ingestion (bank/M-Pesa/payroll check-off files), Mapping Studio, operation runs, job runner, matching patterns, reports, AI layer, Business Central templates | Loan ledger schema, allocation rules, check-off variance explanations |
 | Data Migration and Data Quality | Ingestion and validation engine almost entirely, Business Central templates | Rule library for member and loan data; migration templates |
-| Financial Reporting | Ingestion (trial balance/GL), deliverables, AI commentary | Statement mapping, period close |
-| SASRA Reporting Assistant | Financial Reporting outputs, deliverables | Prudential return templates and checks |
+| SASRA Reporting Assistant | Financial Reporting datasets, template, loan classification and indicators, deliverables | Verified prudential return templates and checks |
 | Loan Portfolio Monitoring | Ingestion, job runner, dashboards, AI | Arrears/PAR analytics |
 | Audit Preparation | Deliverables, audit trail, outputs from other agents | Schedules and PBC tracking |
 
-**Confirmed (2026-12-04): Loan Repayment Reconciliation is the second agent**, starting after Release 1. See [agents/LOAN_REPAYMENT_RECONCILIATION.md](agents/LOAN_REPAYMENT_RECONCILIATION.md). The order of the remaining agents is still to be confirmed.
+**Confirmed (2026-12-04): Loan Repayment Reconciliation**; on 2026-12-07 Financial Reporting was brought forward as Release 2, so Loan Repayment Reconciliation follows it. See [agents/LOAN_REPAYMENT_RECONCILIATION.md](agents/LOAN_REPAYMENT_RECONCILIATION.md). The order of the remaining agents is still to be confirmed.
 
 ## Platform backlog (when triggered)
 

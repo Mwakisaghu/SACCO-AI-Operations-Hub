@@ -49,3 +49,32 @@ PostgreSQL with synthetic data, in CI on every push. Backend: 314 tests; fronten
 - **Browser walkthroughs:** one per phase, recorded in PROJECT_STATUS.md.
 - **Still to do with real data:** NCBA, KCB, Co-op and Equity statements; a Business Central journal
   import; Neon; Windows; live Claude answers.
+
+## Release 2: Financial Reporting (v1.1.0-rc.1)
+
+Expected values are worked out by hand from the synthetic journal in `backend/tests/fr_fixtures.py`, independently of the
+engine.
+
+| Scenario | Test |
+|---|---|
+| Trial balance accuracy (gross and net), imbalance reported not corrected | `test_fr_engine.py::test_trial_balance_totals`, `::test_trial_balance_imbalance_is_reported_not_corrected` |
+| Balance sheet equation (current, opening, comparative) | `test_fr_engine.py::test_statement_of_financial_position_matches_hand_calculation` |
+| Income statement totals, comparative, budget, year to date | `test_fr_engine.py::test_statement_of_comprehensive_income_matches_hand_calculation` |
+| Cash flow (indirect), with and without a register; missing opening balances | `test_fr_engine.py::test_cash_flow_*` |
+| Changes in equity | `test_fr_engine.py::test_changes_in_equity` |
+| Comparative analysis, zero and sign-change percentages, variance | `test_fr_engine.py::test_variance_and_percentages`, `::test_percentage_rules` |
+| Supporting schedules, loan portfolio, provisions, register | `test_fr_engine.py::test_supporting_schedules_portfolio_and_register`, `::test_provision_rates_when_configured`, `::test_portfolio_disagreeing_with_ledger_is_flagged` |
+| Indicators, segments, dimension filters | `test_fr_engine.py::test_indicators`, `::test_segments_by_branch_and_filters`, `test_fr_api.py::test_gl_import_gives_the_same_statements` |
+| Account mapping: unmapped, unreviewed, inconsistent, invalid, effective dates, suggestions | `test_fr_engine.py` checks tests; `test_fr_api.py::test_mapping_suggestions_review_and_effective_dates` |
+| Opening balances vs prior closing; closing entries included; periods | `test_fr_engine.py::test_opening_balances_checked_against_prior_closing`, `::test_closing_entries_detected`, `::test_comparative_and_budget_period_checks` |
+| Missing data handling | `::test_cash_flow_needs_opening_balances`, `test_fr_api.py::test_import_validation_blocks_bad_files` |
+| Duplicate detection (accounts, files, entries) | `test_fr_api.py::test_import_validation_blocks_bad_files` |
+| Decimal precision; determinism | `test_fr_engine.py::test_decimal_precision`, `::test_engine_is_deterministic` |
+| TB, G/L (two opening methods) and Excel imports give the same statements | `test_fr_api.py::test_gl_import_gives_the_same_statements`, `::test_excel_trial_balance_and_templates` |
+| Drill-down to source rows | `test_fr_api.py::test_drilldown_to_source_rows` |
+| Excel and PDF exports, formula injection, preliminary marking, checksums | `test_fr_reports_ai.py::test_excel_pack`, `::test_pdf_reports`, `::test_preliminary_marking_and_out_of_date` |
+| Organisation isolation (data, runs, reports, AI) | `test_fr_api.py::test_organisation_isolation`, `test_fr_reports_ai.py::test_reports_isolated_and_immutable`, `::test_ai_isolated_between_organisations` |
+| Runs and reports immutable; reproducible | `test_fr_api.py::test_runs_are_immutable`, `::test_run_validation_and_reproducibility` |
+| AI cannot change figures; invented references and amounts; unavailable AI | `test_fr_reports_ai.py::test_ai_tasks_explain_without_changing_figures`, `::test_reporting_works_when_ai_is_unavailable` |
+| AI commentary reviewed, edited and labelled | `test_fr_reports_ai.py::test_ai_commentary_review_and_edit` |
+| Web app: statement table, helpers, run workspace, AI unavailable, two-agent routing | `frontend/src/test/financial-reporting.test.tsx` |

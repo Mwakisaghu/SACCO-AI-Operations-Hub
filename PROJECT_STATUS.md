@@ -1,6 +1,6 @@
 # Project status — SACCO AI Operations Hub
 
-_Last updated: 2026-12-07_
+_Last updated: 2026-12-08_
 
 ## Completed phases
 - **Phase 1 — Project Foundation** ✅ (v0.1.0)
@@ -13,9 +13,11 @@ _Last updated: 2026-12-07_
 - **Phase 6 — AI assistance** ✅ (v0.7.0)
 - **Phase 7 — Reports and Business Central outputs** ✅ (v0.8.0)
 - **Phase 8 — Production readiness** ✅ (v1.0.0-rc.1): Release 1 candidate
+- **Release 2 — Financial Reporting agent** ✅ (v1.1.0-rc.1): built and tested with synthetic data (see docs/agents/FINANCIAL_REPORTING.md)
 
 ## Current phase
-- **Release 1 acceptance** (next): the release checklist's section C needs your data and systems: real statements from NCBA, KCB, Co-op and Equity; a Business Central journal import into a test company; Neon; Windows; live Claude; a user acceptance month. Then tag 1.0.0 and start the Loan Repayment Reconciliation agent
+- **Financial Reporting acceptance**: import a real Business Central chart of accounts and trial balance, confirm the mapping, check the loan classification and indicators against current SASRA requirements, and compare a quarter's statements with your Excel workings
+- **Release 1 acceptance** (next): the release checklist's section C needs your data and systems: real statements from NCBA, KCB, Co-op and Equity; a Business Central journal import into a test company; Neon; Windows; live Claude; a user acceptance month. Then tag 1.0.0; Loan Repayment Reconciliation follows Financial Reporting
 
 ## Product decisions recorded (2026-12-07)
 | Decision | Outcome |
@@ -74,14 +76,15 @@ _Last updated: 2026-12-07_
 | **Docker images and Compose** | Built and run in production mode here with stand-in base images (Docker Hub is blocked in the build environment): S3, SMTP, a full browser walkthrough, backup, wipe and restore, restart persistence. CI builds from the official images |
 | User guide, administrator guide, test matrix, release checklist | Done (docs/) |
 | CI (GitHub Actions) | Tests, lint, dependency audits and a Docker build-and-run job; first run on GitHub after you push |
+| **Financial Reporting agent** (imports, mapping, template, statements engine, 17 exception categories, immutable runs, Excel/PDF, AI commentary, web app) | Done, tested with synthetic data and hand-calculated figures; **no real Business Central export tried yet** |
 | Frontend: Reconciliations list, workspace (inputs, run with progress, KPIs, Matches / Unmatched / Exceptions / History, evidence, exact-total manual matching), Exception Centre | Done, browser-tested |
 
 ## Test status
 | Suite | Result |
 |---|---|
-| Backend pytest (PostgreSQL 16, migrations 0001→0009 applied fresh) | **314 passed** |
+| Backend pytest (PostgreSQL 16, migrations 0001→0010 applied fresh) | **370 passed** (314 earlier + 56 Financial Reporting) |
 | Backend pytest over SSL + password authentication + channel binding (Neon-like local database) | **241 passed**; 13,253 SQL statements, 53 s |
-| Frontend Vitest | **49 passed** |
+| Frontend Vitest | **55 passed** (49 earlier + 6 Financial Reporting) |
 | `tsc` + `vite build` | Passing |
 | Browser walkthrough: Bank Profiles page; scanned PDF → OCR → mapping → validated; MT940 validated without mapping and accepted | Passing, no console errors |
 | Migration 0003 upgrade/downgrade/upgrade | Passing |
@@ -91,6 +94,8 @@ _Last updated: 2026-12-07_
 | Migration 0007 upgrade/downgrade/upgrade; `alembic check` clean | Passing |
 | Migration 0008 upgrade/downgrade/upgrade; `alembic check` clean; immutability trigger refuses updates | Passing |
 | Migration 0009 upgrade/downgrade/upgrade; `alembic check` clean | Passing |
+| Migration 0010 upgrade/downgrade/upgrade; `alembic check` clean; run immutability trigger | Passing |
+| Browser walkthrough v1.1 (stand-in AI provider): six imports incl. Excel → suggest and confirm mappings → Q4 and Q1 runs (comparative chosen automatically) → statements, drill-down to file rows, cash flow reconciled, schedules, variance, validation → AI summary, commentary copied and edited, question → Excel pack (12 sheets) and PDF downloaded and checked → template, dashboard trends | Passing; one console warning (table whitespace) fixed |
 | Lint (`ruff check app tests alembic`, pinned ruff 0.16.9) | **0 findings** (79 earlier findings fixed) |
 | Dependency audits (`pip-audit`, `npm audit`) | No known vulnerabilities |
 | Docker Compose, production mode (stand-in base images): all 4 services healthy; S3 storage; SMTP reset email with the token after `#`; rate limit 429 through nginx; headers on every path; browser walkthrough (imports, original file byte for byte from S3, matching, completion at 1,550,052.50, workbook, PDF, journal); backup, wipe, restore and checksum verification; `down`/`up` persistence | Passing, no console errors |
@@ -136,7 +141,8 @@ Lint: `backend/ruff.toml` pins the configuration; the whole backend passes with 
 - One Business Central bank ledger export (columns only) to confirm the mapping.
 
 ## Next steps
-1. Push, and check that all three CI jobs pass (backend, frontend, docker).
-2. Work through docs/RELEASE_CHECKLIST.md section C with your data: bank statements, a Business Central journal import into a test company, Neon, Windows, live Claude, and a user acceptance month.
-3. Tag 1.0.0 when section C is done.
-4. Start Release 2: the Loan Repayment (check-off) Reconciliation agent (docs/agents/LOAN_REPAYMENT_RECONCILIATION.md).
+1. Review and push `feature/financial-reporting-agent`; check that all three CI jobs pass (backend, frontend, docker).
+2. Financial Reporting acceptance (docs/RELEASE_CHECKLIST.md, Release 2 section): a real Business Central chart of accounts and trial balance, mapping review, SASRA definitions, comparison with your Excel workings.
+3. Work through docs/RELEASE_CHECKLIST.md section C with your data: bank statements, a Business Central journal import into a test company, Neon, Windows, live Claude, and a user acceptance month.
+4. Tag 1.0.0 when section C is done.
+5. Then the Loan Repayment (check-off) Reconciliation agent (docs/agents/LOAN_REPAYMENT_RECONCILIATION.md).

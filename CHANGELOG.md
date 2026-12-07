@@ -2,6 +2,27 @@
 
 All notable changes are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: SemVer.
 
+## [1.1.0-rc.1] — 2026-12-08 — Release 2: Financial Reporting agent
+
+### Added
+- **Financial Reporting agent** (`financial_reporting`, enabled for existing organisations by migration 0010):
+  - imports: chart of accounts, trial balance (actual, comparative, opening balances or budget), G/L entries (with earlier entries or an opening dataset), fixed asset register, loan portfolio (no member names), account mappings; Excel and CSV; downloadable templates
+  - account mapping with effective dates, rule-based suggestions with confidence, bulk confirmation, CSV export
+  - versioned, validated reporting template; built-in SACCO IFRS-style default; loan classification and indicators marked unverified
+  - Decimal engine: trial balance, statements of financial position, comprehensive income, cash flows (indirect) and changes in equity, 14 supporting schedules, comparatives, budget variance, year to date, indicators, segment analysis, dimension filters
+  - 17 kinds of validation exception with amounts, source rows and investigation steps; review notes; immutable runs with input fingerprints; drill-down from any figure to the imported rows
+  - Excel reporting pack (12 sheets) and seven PDF reports; PRELIMINARY marking; checksums
+  - AI tasks: performance summary, significant movements, data quality review, draft management commentary, questions; editable commentary labelled by origin
+  - web app: dashboard with trends, data imports, account mapping, reporting runs and workspace, validation centre, reports, template
+- Synthetic sample files in `samples/financial_reporting/` (`python -m tests.make_fr_samples`).
+- `DELETE` support in the web app's API client.
+
+### Changed
+- Every agent's web routes are mounted at `/agents/<slug>` (the shared `agents/:slug` pattern only reached the first agent).
+- PDF, Excel-cell and import-template helpers moved to the platform; the bank agent uses them unchanged.
+- The AI guardrail message about removed references no longer says "transaction".
+- Hub version 1.1.0-rc.1.
+
 ## [1.0.0-rc.1] — 2026-12-07 — Phase 8: Production readiness (Release 1 candidate)
 
 ### Added
