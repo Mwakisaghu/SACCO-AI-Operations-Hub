@@ -17,9 +17,7 @@ import { BR_API, brPath } from "../api";
 export const RECON_STATUS: Record<Reconciliation["status"], { label: string; tone: "neutral" | "info" | "warning" | "success" | "danger" }> = {
   draft: { label: "Draft", tone: "neutral" },
   in_progress: { label: "In progress", tone: "info" },
-  submitted: { label: "Awaiting review", tone: "warning" },
-  approved: { label: "Approved", tone: "success" },
-  rejected: { label: "Returned", tone: "danger" },
+  completed: { label: "Completed", tone: "success" },
 };
 
 const schema = z.object({

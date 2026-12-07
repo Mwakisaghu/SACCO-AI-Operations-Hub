@@ -25,7 +25,7 @@ def test_no_approval_permissions_exist():
 def test_agent_permissions_are_namespaced():
     descriptions, _ = full_catalogue()
     agent_perms = [p for p in descriptions if p.startswith("bank_reconciliation.")]
-    assert len(agent_perms) == 10 and P.MATCH_REVERSE in agent_perms
+    assert len(agent_perms) == 12 and P.MATCH_REVERSE in agent_perms and P.COMPLETE in agent_perms
 
 
 @pytest.mark.parametrize("role", ["administrator", "member"])

@@ -205,13 +205,15 @@ class Reconciliation(UUIDPk, Timestamps, SoftDelete, OrgOwned, Base):
         UUID(as_uuid=True), ForeignKey("bank_accounts.id", ondelete="RESTRICT"), nullable=False, index=True)
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
     period_end: Mapped[date] = mapped_column(Date, nullable=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")  # draft|in_progress (Phase 5: submitted|approved|rejected)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")  # draft|in_progress|completed
     previous_reconciliation_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("reconciliations.id", ondelete="RESTRICT"))
     current_run_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("reconciliation_runs.id", ondelete="SET NULL", use_alter=True))
     notes: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
 
 
 class ReconciliationRun(UUIDPk, Timestamps, OrgOwned, Base):
@@ -355,3 +357,86 @@ class InvestigationNote(UUIDPk, Timestamps, OrgOwned, Base):
         UUID(as_uuid=True), ForeignKey("cashbook_transactions.id", ondelete="RESTRICT"), index=True)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     author_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+
+
+# --- Phase 5: adjustments, supporting documents, completion -------------------------------------------
+# Adjustments belong to the reconciliation (not to one run). System adjustments are proposed from the
+# current run's exceptions and kept in step with them; manual ones are recorded by people with
+# evidence. A transaction can back at most one active (proposed/accepted) adjustment.
+
+class Adjustment(UUIDPk, Timestamps, OrgOwned, Base):
+    __tablename__ = "adjustments"
+    __table_args__ = (
+        CheckConstraint("NOT (bank_transaction_id IS NOT NULL AND cashbook_transaction_id IS NOT NULL)",
+                        name="at_most_one_txn"),
+        CheckConstraint("source IN ('system', 'manual')", name="source_valid"),
+        CheckConstraint("status IN ('proposed', 'accepted', 'rejected', 'void')", name="status_valid"),
+        Index("uq_adjustments_active_bank", "reconciliation_id", "bank_transaction_id", unique=True,
+              postgresql_where=text("status IN ('proposed', 'accepted') AND bank_transaction_id IS NOT NULL")),
+        Index("uq_adjustments_active_book", "reconciliation_id", "cashbook_transaction_id", unique=True,
+              postgresql_where=text("status IN ('proposed', 'accepted') AND cashbook_transaction_id IS NOT NULL")),
+        Index("ix_adjustments_rec_status", "reconciliation_id", "status"),
+    )
+
+    reconciliation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliations.id", ondelete="RESTRICT"), nullable=False)
+    source: Mapped[str] = mapped_column(String(10), nullable=False)
+    component: Mapped[str] = mapped_column(String(40), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False)     # signed effect on the adjusted balance
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    rule: Mapped[str | None] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(12), nullable=False)
+    bank_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("bank_transactions.id", ondelete="RESTRICT"))
+    cashbook_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cashbook_transactions.id", ondelete="RESTRICT"))
+    exception_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("exceptions.id", ondelete="SET NULL"))
+    decision_reason: Mapped[str | None] = mapped_column(Text)
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class SupportingDocument(UUIDPk, Timestamps, SoftDelete, OrgOwned, Base):
+    """Evidence attached to a transaction's exception, to an adjustment, or to the reconciliation."""
+
+    __tablename__ = "supporting_documents"
+    __table_args__ = (
+        CheckConstraint("NOT (bank_transaction_id IS NOT NULL AND cashbook_transaction_id IS NOT NULL)",
+                        name="at_most_one_txn"),
+        Index("ix_supporting_documents_rec", "reconciliation_id"),
+    )
+
+    reconciliation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliations.id", ondelete="RESTRICT"), nullable=False)
+    bank_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("bank_transactions.id", ondelete="RESTRICT"))
+    cashbook_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cashbook_transactions.id", ondelete="RESTRICT"))
+    adjustment_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("adjustments.id", ondelete="RESTRICT"))
+    file_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(300), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    removed_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class ReconciliationCompletion(UUIDPk, Timestamps, OrgOwned, Base):
+    """Each 'mark complete' and 'reopen', with the calculation exactly as it stood (no approval stage, D-058)."""
+
+    __tablename__ = "reconciliation_completions"
+    __table_args__ = (CheckConstraint("action IN ('completed', 'reopened')", name="action_valid"),)
+
+    reconciliation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliations.id", ondelete="RESTRICT"), nullable=False, index=True)
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("reconciliation_runs.id", ondelete="RESTRICT"), nullable=False)
+    action: Mapped[str] = mapped_column(String(12), nullable=False)
+    calculation: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))

@@ -12,6 +12,7 @@ import {
 } from "@/lib/types";
 import { cn, formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 import { BR_API } from "../api";
+import { DocumentsPanel } from "./Documents";
 
 type Tone = "neutral" | "success" | "warning" | "danger" | "info";
 
@@ -197,6 +198,8 @@ export function ExceptionDialog({ id, onClose }: { id: string; onClose: () => vo
                 </div>
               </Can>
             )}
+
+            <DocumentsPanel recId={e.reconciliation_id} exceptionId={e.id} editable={!!editable} />
 
             <AiExplanation agent="bank_reconciliation" task="explain_exception" subjectType="bank_reconciliation.exception"
               subjectId={e.id} buttonLabel="Explain with AI"

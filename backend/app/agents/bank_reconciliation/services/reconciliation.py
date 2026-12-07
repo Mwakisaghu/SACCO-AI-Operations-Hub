@@ -256,6 +256,10 @@ def run_job(db: Session, oprun: OperationRun, progress) -> dict:
 
     progress(85, "Classifying unmatched items")
     exc = refresh_exceptions(db, rec, rr, s, previous_run=prev_run)
+    progress(92, "Proposing adjustments")
+    from app.agents.bank_reconciliation.services.financial import refresh_adjustments
+
+    adj = refresh_adjustments(db, rec, rr)
 
     # Make this run current; earlier runs stay as history.
     db.execute(update(ReconciliationRun).where(ReconciliationRun.reconciliation_id == rec.id,
@@ -264,7 +268,7 @@ def run_job(db: Session, oprun: OperationRun, progress) -> dict:
     rr.is_current, rr.status = True, "completed"
     stats = {**result.stats, "carried_matches": carried_matches, "excluded_pairs": len(excluded),
              "prior_period_items": len(scope["prior_bank"]) + len(scope["prior_book"]), "exceptions": exc,
-             "previous_gap_days": scope["previous_gap_days"]}
+             "previous_gap_days": scope["previous_gap_days"], "adjustments": adj}
     rr.stats = stats
     rec.current_run_id = rr.id
     rec.previous_reconciliation_id = uuid.UUID(scope["previous_reconciliation_id"]) if scope[
@@ -524,7 +528,10 @@ class ReconciliationService:
         return rec, rr, m
 
     def _refresh(self, rec, rr):
+        from app.agents.bank_reconciliation.services.financial import refresh_adjustments
+
         refresh_exceptions(self.db, rec, rr, Scope(self.db, rec.organisation_id, rr.scope))
+        refresh_adjustments(self.db, rec, rr)
 
     def confirm(self, rec_id, match_id, reason: str | None):
         _, _, m = self._match(rec_id, match_id)

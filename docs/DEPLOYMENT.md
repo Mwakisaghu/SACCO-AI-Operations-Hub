@@ -90,3 +90,11 @@ Matching runs execute through the platform job runner.
   Include this table in backups and retention reviews. See [AI_INTEGRATION.md](AI_INTEGRATION.md)
   and check data-protection obligations before enabling AI on real member data.
 
+## Supporting documents (v0.6)
+
+Evidence files attached to exceptions and adjustments are kept in the same file storage as
+uploaded statements (`STORAGE_PATH`, or the cloud storage backend). **Back up the storage volume
+together with the database.** The database holds each document's SHA-256 hash, and downloads are
+refused if a restored file doesn't match it. Removing a document in the app keeps the stored file
+for the audit trail; files are only deleted under the retention policy.
+

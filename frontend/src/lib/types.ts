@@ -124,6 +124,8 @@ export const BR = {
   MATCH_REVIEW: "bank_reconciliation.match.review",
   MATCH_REVERSE: "bank_reconciliation.match.reverse",
   EXCEPTION_MANAGE: "bank_reconciliation.exception.manage",
+  ADJUST: "bank_reconciliation.adjustment.manage",
+  COMPLETE: "bank_reconciliation.complete",
   REPORT_VIEW: "bank_reconciliation.report.view",
 } as const;
 
@@ -292,7 +294,8 @@ export interface Reconciliation {
   bank_account_id: string;
   period_start: string;
   period_end: string;
-  status: "draft" | "in_progress" | "submitted" | "approved" | "rejected";
+  status: "draft" | "in_progress" | "completed";
+  completed_at?: string | null;
   current_run_id: string | null;
   previous_reconciliation_id: string | null;
   notes: string | null;
@@ -411,4 +414,60 @@ export interface AiAnalysis {
   labels: Record<string, string>;
   created_at: string | null;
   disclaimer: string;
+}
+
+/* Phase 5: calculation, adjustments, documents, completion ------------------------------------------ */
+export type ComponentCode = "deposits_in_transit" | "unpresented_payments" | "bank_errors"
+  | "unrecorded_bank_credits" | "unrecorded_bank_debits" | "cashbook_corrections";
+
+export interface CalcLine {
+  id: string; amount: string; description: string; source: "system" | "manual";
+  status: "proposed" | "accepted"; has_evidence: boolean; transaction_id: string | null;
+}
+
+export interface ReconCalculation {
+  reconciliation_id: string;
+  status: Reconciliation["status"];
+  currency: string;
+  available: boolean;
+  completed_at: string | null;
+  completed_by: string | null;
+  statement_opening?: string | null;
+  statement_closing?: string | null;
+  cashbook_opening?: string | null;
+  cashbook_closing?: string | null;
+  components?: { code: ComponentCode; label: string; side: "bank" | "cashbook"; total: string; count: number; lines: CalcLine[] }[];
+  adjusted_bank?: string | null;
+  adjusted_cashbook?: string | null;
+  difference?: string | null;
+  precision?: string;
+  balanced?: boolean;
+  problems?: string[];
+  notes?: string[];
+  unexplained_items?: { exception_id: string; side: "bank" | "book"; date: string; reference: string | null;
+    description: string | null; amount: string; classification: string; classification_label: string }[];
+  pending_match_reviews?: number;
+  proposed_adjustments?: number;
+  blockers: string[];
+  can_complete: boolean;
+  run_number?: number;
+}
+
+export interface ReconAdjustment {
+  id: string; source: "system" | "manual"; component: ComponentCode; component_label: string; amount: string;
+  description: string; rule: string | null; status: "proposed" | "accepted" | "rejected" | "void";
+  transaction_id: string | null; side: "bank" | "book" | null; exception_id: string | null;
+  decision_reason: string | null; decided_by: string | null; decided_at: string | null; created_by: string | null;
+  documents: number; has_evidence: boolean;
+}
+
+export interface SupportingDoc {
+  id: string; file_name: string; content_type: string; size_bytes: number; sha256: string; description: string | null;
+  uploaded_by: string | null; uploaded_at: string | null; adjustment_id: string | null; transaction_id: string | null;
+  removed: boolean; removed_reason: string | null;
+}
+
+export interface CompletionEvent {
+  id: string; action: "completed" | "reopened"; reason: string | null; actor: string | null; at: string;
+  adjusted_bank: string | null; adjusted_cashbook: string | null; difference: string | null;
 }
