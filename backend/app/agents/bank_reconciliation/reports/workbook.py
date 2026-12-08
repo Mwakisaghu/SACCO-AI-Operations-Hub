@@ -8,48 +8,25 @@ numbers with a number format; text goes through `safe_text` so nothing can run a
 from __future__ import annotations
 
 import io
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal
 
 from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.styles import Alignment
 from openpyxl.utils import get_column_letter
 
 from app.agents.bank_reconciliation.reports.data import ReportData
-from app.platform.exports import safe_text
+from app.platform.xlsx import BOLD, DRAFT_FONT, HEAD_FILL, TITLE
+from app.platform.xlsx import cell as _cell
 
 SHEETS = ("01_Summary", "02_Matched", "03_Bank_Unmatched", "04_Cashbook_Unmatched", "05_Deposits_Transit",
           "06_Unpresented", "07_Bank_Charges", "08_Direct_Credits", "09_Duplicates", "10_Potential_Matches",
           "11_Adjustments", "12_Reconciliation", "13_Audit_Log")
-MONEY_FMT = "#,##0.00;-#,##0.00"
-DATE_FMT = "dd-mmm-yyyy"
-TIME_FMT = "dd-mmm-yyyy hh:mm"
-BOLD = Font(bold=True)
-TITLE = Font(bold=True, size=14)
-HEAD_FILL = PatternFill("solid", fgColor="E8EEF4")
-DRAFT_FONT = Font(bold=True, color="B45309")
 HEADER_LABELS = (("Organisation", "organisation"), ("Bank", "bank"), ("Bank account", "account"),
                  ("Currency", "currency"), ("Reconciliation period", "period_label"),
                  ("Preparation date", "prepared_at"), ("Prepared by", "prepared_by"), ("Run ID", "run"),
                  ("Preparation status", "preparation_status"), ("Review and approval status", "review_status"))
 SIDE = {"bank": "Bank statement", "book": "Cashbook"}
-
-
-def _cell(ws, row, col, value, fmt=None, font=None):
-    if isinstance(value, Decimal | int | float) and not isinstance(value, bool):
-        c = ws.cell(row=row, column=col, value=value)
-        c.number_format = fmt or MONEY_FMT
-    elif isinstance(value, datetime):
-        c = ws.cell(row=row, column=col, value=value.replace(tzinfo=None))
-        c.number_format = TIME_FMT
-    elif isinstance(value, date):
-        c = ws.cell(row=row, column=col, value=value)
-        c.number_format = DATE_FMT
-    else:
-        c = ws.cell(row=row, column=col, value=safe_text(value))
-    if font:
-        c.font = font
-    return c
 
 
 def _header(ws, data: ReportData, title: str) -> int:

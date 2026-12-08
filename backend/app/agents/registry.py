@@ -13,6 +13,7 @@ from app.agents.base import AgentManifest
 
 _MANIFEST_MODULES = (
     "app.agents.bank_reconciliation.manifest",
+    "app.agents.financial_reporting.manifest",
 )
 
 

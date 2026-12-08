@@ -181,7 +181,7 @@ def test_health_endpoints(client):
     r = client.get("/health/ready")
     assert r.status_code == 200
     body = r.json()
-    assert body["checks"]["database"]["migration"] == "0009"
+    assert body["checks"]["database"]["migration"] == "0010"
     assert body["checks"]["ai"] == {"status": "disabled", "required": False}
 
 

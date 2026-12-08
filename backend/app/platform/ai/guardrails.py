@@ -64,7 +64,7 @@ def scrub_ids(answer, allowed: frozenset[str], id_fields: tuple[str, ...]) -> tu
     cleaned = walk(answer)
     warnings = []
     if dropped:
-        warnings.append(f"The answer cited {len(dropped)} transaction id(s) that were not in the data supplied; "
+        warnings.append(f"The answer cited {len(dropped)} reference(s) that were not in the data supplied; "
                         "they were removed. Treat the related statements with extra care.")
     return cleaned, warnings
 

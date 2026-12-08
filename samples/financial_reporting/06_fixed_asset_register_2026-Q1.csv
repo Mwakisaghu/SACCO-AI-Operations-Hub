@@ -1,0 +1,7 @@
+Asset No.,Description,Asset Class,Cost at Start,Additions,Disposals,Accumulated Depreciation b/f,Depreciation,Depreciation Written Back,Proceeds
+FA-0001,Head office building,Land and buildings,12000000,0,0,2400000,120000,0,0
+FA-0002,Office furniture (old),Furniture and equipment,200000,0,200000,180000,0,180000,35000
+FA-0003,Office furniture,Furniture and equipment,1600000,0,0,540000,45000,0,0
+FA-0004,Desktop computers,Computers,1200000,0,0,480000,60000,0,0
+FA-0005,Laptops (2026),Computers,0,420000,0,0,0,0,0
+FA-0006,Core banking software,Computer software,900000,0,0,0,0,0,0

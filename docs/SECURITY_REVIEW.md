@@ -53,3 +53,15 @@ tests (`tests/test_security.py` and the rest of the suite), and a production-mod
    basis and the cross-border transfer position, and tell staff not to type personal details into
    notes.
 5. **TLS termination is outside the images.** Use TLS 1.2 or later with modern ciphers at the proxy.
+
+## Addendum: Financial Reporting agent (v1.1.0-rc.1)
+
+- Every endpoint checks a `financial_reporting.*` permission and filters by organisation; cross-organisation requests
+  return 404 (tested for datasets, drill-down, runs, exceptions, commentary, imports, reports and AI).
+- Uploads go through the platform pipeline (size limit, format detection, no macros or formulas executed); text that
+  looks like a formula is neutralised in every Excel export (tested).
+- Loan portfolio imports never store member names; AI context contains no organisation details, people, member numbers,
+  individual loans or file contents.
+- Runs and generated reports cannot be changed or deleted (database triggers); every import, mapping change, template
+  version, run, review note and commentary edit is in the audit trail.
+- No new dependencies; no new environment variables or secrets.

@@ -207,3 +207,31 @@ Conventions: UUID keys, timestamps, soft delete on master data, `NUMERIC(20,2)` 
 | R7 | AI answers that are wrong or invented | Facts and hypotheses kept separate; cited ids checked; read-only context; AI only suggests and people act. See [AI_INTEGRATION.md](AI_INTEGRATION.md) |
 | R8 | Data protection (Kenya DPA 2019), especially when AI is enabled | Self-hosted option; AI off by default; minimised and masked context; every request stored for audit; organisation switch; configurable retention |
 | R9 | Docker Hub unreachable from the build environment | Images built and the stack run with stand-in base images; CI builds from the official images on every push |
+
+## 11. Financial Reporting agent (Release 2)
+
+`backend/app/agents/financial_reporting/` follows the agent contract (§4) and adds no platform infrastructure of its own:
+
+```
+financial_reporting/
+  manifest.py        permissions, 4 settings, routes, 6 import types, 5 AI tasks
+  ingestion.py       import types on the platform pipeline (validate_batch, commit)
+  models.py          fr_* tables (migration 0010)
+  domain/            template.py (default template + validator), engine.py (statements, cash flow, equity, schedules,
+                     indicators, segments), checks.py (validation exceptions), suggestions.py (mapping rules)
+  services/          mappings, templates, runs, datasets (queries, drill-down, overview, periods), commentary, reports
+  reports/           data.py (report pack from a run), workbook.py, pdf.py
+  ai.py              read-only context builder and the five AI tasks
+  api/               imports, data (datasets, mappings, template, overview), runs (exceptions, commentary), reports
+```
+
+Data flow: accepted imports become immutable **datasets** (`fr_datasets` + `fr_balances`, plus `fr_gl_entries`), each
+balance pointing at its import row. A **run** reads a dataset (and optional comparative, budget, register,
+portfolio), the mappings in force at each period end and the current template, calls the pure engine, and stores the
+complete result with snapshots and an input fingerprint (`fr_runs`, immutable by trigger) plus its exceptions
+(`fr_exceptions`). Reports and AI read only the stored run. Shared building blocks moved to the platform for both
+agents: `platform/pdf.py`, `platform/xlsx.py`, `platform/ingestion/templates.py`. In the web app every agent's routes
+are now mounted at `/agents/<its slug>` (they all used `agents/:slug` before, which only worked with one agent), and
+the Financial Reporting pages load on first use.
+
+Details: [agents/FINANCIAL_REPORTING.md](agents/FINANCIAL_REPORTING.md).

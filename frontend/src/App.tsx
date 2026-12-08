@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { agentUi, AGENT_UIS } from "@/agents/registry";
 import { AppShell } from "@/components/layout/AppShell";
@@ -32,8 +32,7 @@ function RequirePerm({ perm, children }: { perm: string; children: ReactNode }) 
 }
 
 /** Agent routes render only when the organisation has the agent enabled and the user may open it. */
-function AgentGate({ children }: { children: ReactNode }) {
-  const { slug = "" } = useParams();
+function AgentGate({ slug, children }: { slug: string; children: ReactNode }) {
   const agents = useAgents();
   const ui = agentUi(slug);
   if (agents.isLoading) return <Spinner />;
@@ -54,7 +53,7 @@ export function AppRoutes() {
         <Route index element={<DashboardPage />} />
         <Route path="operations" element={<OperationsCentrePage />} />
         {AGENT_UIS.map((ui) => (
-          <Route key={ui.code} path={`agents/:slug`} element={<AgentGate><Outlet /></AgentGate>}>
+          <Route key={ui.code} path={`agents/${ui.slug}`} element={<AgentGate slug={ui.slug}><Outlet /></AgentGate>}>
             {ui.routes.map((r) => (
               <Route key={r.path} path={r.path} element={r.perm ? <RequirePerm perm={r.perm}>{r.element}</RequirePerm> : r.element} />
             ))}

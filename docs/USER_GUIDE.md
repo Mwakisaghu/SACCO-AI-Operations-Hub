@@ -100,3 +100,44 @@ about 7 years). Their imported rows, the reconciliations, evidence, reports and 
   wrong period, a wrong opening balance, or a column mapped to the wrong field.
 - The difference will not clear: look at "Items with no adjustment" on the Reconciliation tab.
 - Something looks wrong in a report: the Audit Trail shows who changed what, and when.
+
+# Financial reporting
+
+Open **Financial Reporting** in the sidebar. The dashboard shows a getting-started checklist until the first run.
+
+## 1. Import the chart of accounts (once, and when it changes)
+**Data Imports** → *Chart of accounts*. Export the chart of accounts from Business Central (No., Name, Account Type,
+Income/Balance, Account Category). Check the column mapping, tick *Save as a reusable layout*, apply, and accept.
+Heading and total accounts are recognised from this file and left out of trial balances.
+
+## 2. Import the figures
+- **Trial balance** for the reporting period: any two of opening balance, net change and balance at date (Business
+  Central's trial balance export works). Choose *Actual*.
+- **Comparative period**: the previous period's trial balance, also *Actual*.
+- **Budget** (optional): budget amounts per account in the net change column; choose *Budget*.
+- **G/L entries** instead of a trial balance: say whether the file includes earlier entries, or choose an opening
+  balances dataset ending the day before the period.
+- **Fixed asset register** and **loan portfolio** (optional) for the property and equipment and loan schedules and the
+  non-performing loan ratio. Do not include member names.
+Errors must be fixed before accepting; warnings (for example debits not equal to credits) are carried into the run.
+
+## 3. Map the accounts
+**Account Mapping** → *Suggest mappings for unmapped accounts*. Review every suggestion (low confidence first), change
+any line from the drop-down, then confirm. If an account moves to another line from a date, use *Change from a date*.
+
+## 4. Generate the statements
+**Reporting Runs** → choose a period preset or any period, the dataset, and check the comparative, budget, register and
+portfolio that were chosen for you. Add a branch or dimension filter for a segment report. *Generate statements*.
+
+## 5. Review and analyse
+In the run: the statements (expand a line to see its accounts; select an account to see the rows of your file),
+supporting schedules, variance analysis, indicators and segment results. Fix the causes of high-severity exceptions
+(usually mapping) and generate a new run; record review notes on the rest.
+
+## 6. Commentary and AI (optional)
+On *AI assistant and commentary*, generate a summary or a draft commentary, then *Use in commentary* and edit it. Each
+section shows whether it is AI-generated or written by a person; that label is printed in the reports too.
+
+## 7. Export
+On *Reports and exports*, generate the Excel pack or a PDF. A run with high-severity exceptions prints as PRELIMINARY.
+Nothing is posted to Business Central.

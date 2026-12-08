@@ -157,3 +157,11 @@ def october(client, setup):
     from tests.test_reconciliation_api import build_october
 
     return build_october(client, setup)
+
+
+@pytest.fixture
+def fr(client, make_org, login):
+    """An organisation with the synthetic Financial Reporting data imported (tests/fr_fixtures.py)."""
+    from tests.fr_helpers import build_fr
+
+    return build_fr(client, make_org, login)

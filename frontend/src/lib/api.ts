@@ -138,6 +138,7 @@ class ApiClient {
   post<T>(path: string, body?: unknown) { return this.request<T>("POST", path, body ?? {}); }
   patch<T>(path: string, body: unknown) { return this.request<T>("PATCH", path, body); }
   put<T>(path: string, body: unknown) { return this.request<T>("PUT", path, body); }
+  delete<T = void>(path: string) { return this.request<T>("DELETE", path); }
 }
 
 export const api = new ApiClient();

@@ -53,3 +53,18 @@ your data.
 | D4 | Users have the user guide (docs/USER_GUIDE.md) |
 | D5 | Release tagged; CHANGELOG updated; images tagged with `APP_VERSION` |
 | D6 | Rollback plan: the pre-upgrade backup plus the previous release's images |
+
+## Release 2: Financial Reporting (1.1.0-rc.1)
+
+Built and tested here with synthetic data (backend and frontend suites, a browser walkthrough with a stand-in AI
+provider). Before relying on the statements:
+
+| # | Item | Status |
+|---|---|---|
+| R2-1 | Import your Business Central chart of accounts and a trial balance; save the column layouts | ⏳ Needs your export |
+| R2-2 | Review and confirm every account mapping (suggestions are flagged until confirmed) | ⏳ Needs your team |
+| R2-3 | Compare one quarter's statements, cash flow and schedules with your Excel workings | ⏳ Needs your team |
+| R2-4 | Check the loan classification bands, non-performing classes, provision rates and indicators against current SASRA requirements; adjust the template | ⏳ Needs your team |
+| R2-5 | Import a G/L entries export and confirm it gives the same statements as the trial balance | ⏳ Needs your export |
+| R2-6 | Run the AI tasks with your Claude key and review the commentary | ⏳ Needs your key |
+| R2-7 | Migration 0010 on your Neon database (`alembic upgrade head`) | ⏳ Needs your database |

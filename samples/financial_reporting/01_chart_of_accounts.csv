@@ -1,0 +1,50 @@
+No.,Name,Account Type,Income/Balance,Account Category,Account Subcategory,Blocked
+1000,ASSETS,Heading,Balance Sheet,Assets,,No
+1010,Cash on hand,Posting,Balance Sheet,Assets,Cash,No
+1020,Bank - NCBA current account,Posting,Balance Sheet,Assets,Cash,No
+1030,Bank - Co-operative Bank account,Posting,Balance Sheet,Assets,Cash,No
+1040,M-Pesa float,Posting,Balance Sheet,Assets,Cash,No
+1110,Fixed deposits,Posting,Balance Sheet,Assets,Investments,No
+1210,Development loans,Posting,Balance Sheet,Assets,Loans to members,No
+1220,Emergency loans,Posting,Balance Sheet,Assets,Loans to members,No
+1230,School fees loans,Posting,Balance Sheet,Assets,Loans to members,No
+1290,Loan loss provision,Posting,Balance Sheet,Assets,Loans to members,No
+1310,Interest receivable on loans,Posting,Balance Sheet,Assets,Receivables,No
+1320,Prepayments,Posting,Balance Sheet,Assets,Receivables,No
+1410,Investment in Co-op Bank shares,Posting,Balance Sheet,Assets,Investments,No
+1510,Land and buildings at cost,Posting,Balance Sheet,Assets,Fixed assets,No
+1520,Furniture and equipment at cost,Posting,Balance Sheet,Assets,Fixed assets,No
+1530,Computers at cost,Posting,Balance Sheet,Assets,Fixed assets,No
+1590,Accumulated depreciation,Posting,Balance Sheet,Assets,Fixed assets,No
+1610,Core banking software,Posting,Balance Sheet,Assets,Intangible assets,No
+1999,TOTAL ASSETS,End-Total,Balance Sheet,Assets,,No
+2010,Members' non-withdrawable deposits,Posting,Balance Sheet,Liabilities,Member deposits,No
+2020,Members' savings (FOSA),Posting,Balance Sheet,Liabilities,Member deposits,No
+2110,Accounts payable,Posting,Balance Sheet,Liabilities,Payables,No
+2120,Accrued expenses,Posting,Balance Sheet,Liabilities,Payables,No
+2130,Interest on deposits and dividends payable,Posting,Balance Sheet,Liabilities,Payables,No
+2150,Income tax payable,Posting,Balance Sheet,Liabilities,Tax,No
+2210,Bank loan - KCB,Posting,Balance Sheet,Liabilities,Borrowings,No
+3010,Members' share capital,Posting,Balance Sheet,Equity,Share capital,No
+3110,Statutory reserve,Posting,Balance Sheet,Equity,Reserves,No
+3210,Retained earnings,Posting,Balance Sheet,Equity,Reserves,No
+4010,Interest on loans,Posting,Income Statement,Income,Interest income,No
+4020,Interest on fixed deposits,Posting,Income Statement,Income,Interest income,No
+4110,Loan processing fees,Posting,Income Statement,Income,Fees,No
+4120,M-Pesa commission,Posting,Income Statement,Income,Fees,No
+4210,Entrance fees,Posting,Income Statement,Income,Other income,No
+4310,Gain on disposal of assets,Posting,Income Statement,Income,Other income,No
+5010,Interest on members' deposits,Posting,Income Statement,Expense,Interest expense,No
+5020,Interest on bank loan,Posting,Income Statement,Expense,Interest expense,No
+5110,Loan loss provision expense,Posting,Income Statement,Expense,Provisions,No
+5210,Salaries and wages,Posting,Income Statement,Expense,Staff costs,No
+5220,Staff medical cover,Posting,Income Statement,Expense,Staff costs,No
+5230,NSSF and pension contributions,Posting,Income Statement,Expense,Staff costs,No
+5310,Electricity and water,Posting,Income Statement,Expense,Administration,No
+5320,Printing and stationery,Posting,Income Statement,Expense,Administration,No
+5330,AGM and member education,Posting,Income Statement,Expense,Governance,No
+5340,Bank charges,Posting,Income Statement,Expense,Administration,No
+5350,Audit fees,Posting,Income Statement,Expense,Administration,No
+5360,Insurance,Posting,Income Statement,Expense,Administration,No
+5410,Depreciation,Posting,Income Statement,Expense,Depreciation,No
+5510,Income tax expense,Posting,Income Statement,Expense,Tax,No
