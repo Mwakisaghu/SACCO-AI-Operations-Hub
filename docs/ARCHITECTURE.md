@@ -235,3 +235,9 @@ are now mounted at `/agents/<its slug>` (they all used `agents/:slug` before, wh
 the Financial Reporting pages load on first use.
 
 Details: [agents/FINANCIAL_REPORTING.md](agents/FINANCIAL_REPORTING.md).
+
+## 12. Financial analyst (Release 2.1)
+
+A layer inside the Financial Reporting agent (`agents/financial_reporting/analyst/`): `domain/` (KPIs, analysis and observations, forecast: pure Decimal code), `services/` (data access, analysis snapshot, monitoring and schedules, forecasts, commentary, reports), `ai.py` (tasks and read-only tools), `api/`, `reports/`, `models.py` (`fa_*` tables, migration 0011).
+
+Platform additions: **AI tool calling** (`AITool`, `AIService._run_with_tools`, `AnthropicProvider.converse`) and the **scheduler** (`AgentManifest.periodic`, `platform/scheduler.py`, `run-scheduler`). Forecast periods are prepared by the reporting engine itself from line-level postings, so actual and projected statements share one calculation path. See docs/agents/FINANCIAL_ANALYST.md and D-111 to D-120.

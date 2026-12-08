@@ -10,8 +10,16 @@
   python -m app.cli check-database
       Connect with DATABASE_URL (and MIGRATION_DATABASE_URL) and report SSL, version, migration.
 
-  python -m app.cli run-worker [--once]
-      Execute queued operation runs (used when JOB_MODE=worker).
+  python -m app.cli run-worker [--once] [--no-scheduler]
+      Execute queued operation runs (used when JOB_MODE=worker). Also ticks the scheduler once a minute.
+
+  python -m app.cli run-scheduler [--once]
+      Queue scheduled work that is due (scheduled financial analyses, analysis of newly imported data).
+      With JOB_MODE=worker the runs wait for run-worker; otherwise this process executes them.
+
+  python -m app.cli run-financial-analysis --organisation CODE [--email USER_EMAIL]
+      Run the financial analyst's monitoring analysis for one organisation now (deterministic; adds AI
+      commentary when AI is available and switched on).
 
   python -m app.cli seed-sample
       Create a clearly labelled SAMPLE organisation with one synthetic user per role.
@@ -160,8 +168,29 @@ def cmd_check_database(_args) -> None:
 def cmd_worker(args) -> None:
     from app.platform.jobs import worker_loop
 
-    n = worker_loop(once=args.once)
+    n = worker_loop(once=args.once, scheduler=not args.no_scheduler)
     print(f"Processed {n} run(s).")
+
+
+def cmd_scheduler(args) -> None:
+    from app.platform.scheduler import scheduler_loop
+
+    print(f"Scheduler {'(one tick)' if args.once else 'started (one tick a minute)'}", flush=True)
+    n = scheduler_loop(interval_seconds=args.interval, once=args.once)
+    print(f"Queued {n} run(s).")
+
+
+def cmd_financial_analysis(args) -> None:
+    from app.agents.financial_reporting.analyst.services.monitoring import run_for_organisation_code
+
+    with SessionLocal() as db:
+        try:
+            out = run_for_organisation_code(db, args.organisation, args.email)
+        except Exception as exc:  # noqa: BLE001 - report plainly
+            sys.exit(f"FAILED: {getattr(exc, 'message', None) or exc}")
+    print(out["message"])
+    for line in out.get("lines", []):
+        print("  " + line)
 
 
 def cmd_check_storage(_args) -> None:
@@ -247,7 +276,16 @@ def main(argv=None) -> None:
     sub.add_parser("check-database").set_defaults(fn=cmd_check_database)
     w = sub.add_parser("run-worker")
     w.add_argument("--once", action="store_true", help="process queued runs, then exit")
+    w.add_argument("--no-scheduler", action="store_true", help="do not tick the scheduler")
     w.set_defaults(fn=cmd_worker)
+    sc = sub.add_parser("run-scheduler")
+    sc.add_argument("--once", action="store_true", help="one tick, then exit (for cron)")
+    sc.add_argument("--interval", type=float, default=60.0, help="seconds between ticks")
+    sc.set_defaults(fn=cmd_scheduler)
+    fa = sub.add_parser("run-financial-analysis")
+    fa.add_argument("--organisation", required=True, help="organisation code")
+    fa.add_argument("--email", help="run as this member (default: the person who set up monitoring)")
+    fa.set_defaults(fn=cmd_financial_analysis)
     sub.add_parser("check-storage").set_defaults(fn=cmd_check_storage)
     e = sub.add_parser("send-test-email")
     e.add_argument("--to", required=True)

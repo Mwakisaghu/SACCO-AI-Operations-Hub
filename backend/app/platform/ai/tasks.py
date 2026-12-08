@@ -22,6 +22,23 @@ class AIContext:
 
 
 @dataclass(frozen=True)
+class ToolResult:
+    data: dict                         # returned to the model, JSON-serialisable
+    ids: frozenset[str] = frozenset()  # ids the answer may cite because this result contained them
+
+
+@dataclass(frozen=True)
+class AITool:
+    """A controlled, read-only function the model may call (D-111). `run` receives a session in a READ ONLY
+    transaction, the organisation id, the task's subject id and the validated input."""
+
+    name: str
+    description: str
+    input_model: type[BaseModel]
+    run: Callable[[Session, uuid.UUID, uuid.UUID, BaseModel], ToolResult]
+
+
+@dataclass(frozen=True)
 class AITask:
     code: str
     title: str
@@ -40,3 +57,6 @@ class AITask:
     # Warn when the answer mentions an amount that is not in the context (D-083).
     check_amounts: bool = True
     max_tokens: int | None = None      # None: AI_MAX_OUTPUT_TOKENS
+    # Tools the model may call before answering (D-111). Empty: one structured answer from the context.
+    tools: tuple[AITool, ...] = ()
+    max_tool_calls: int = 8

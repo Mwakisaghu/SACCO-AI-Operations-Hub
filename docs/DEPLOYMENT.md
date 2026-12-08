@@ -181,6 +181,13 @@ nothing in the restored database refers to them.
   Workers claim runs with `SELECT … FOR UPDATE SKIP LOCKED`, so any number can run. A run without a
   heartbeat for `JOB_STALE_MINUTES` is marked failed and can be started again.
 
+### Scheduled financial analysis (v1.2)
+
+The financial analyst's schedules and "analyse new data" need the scheduler:
+- Compose: the `scheduler` service (`python -m app.cli run-scheduler`) is included.
+- Without Compose: run `python -m app.cli run-scheduler` as a service, or `run-scheduler --once` every few minutes from cron / Task Scheduler.
+- With `JOB_MODE=worker`, `run-worker` also ticks the scheduler (disable with `--no-scheduler`).
+
 ## 8. Operations
 
 - **Health:** liveness `GET /health/live`; readiness `GET /health/ready` (database, migration,

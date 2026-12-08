@@ -8,7 +8,21 @@ from __future__ import annotations
 
 import anthropic
 
-from app.platform.ai.provider import AIRequest, AIResponse, AIUnavailable
+from app.platform.ai.provider import AIRequest, AIResponse, AIUnavailable, ToolDef, ToolTurn, ToolUse
+
+
+def _errors(exc: Exception) -> AIUnavailable:
+    if isinstance(exc, anthropic.AuthenticationError):
+        return AIUnavailable("The Anthropic API key was rejected. Check ANTHROPIC_API_KEY.")
+    if isinstance(exc, anthropic.RateLimitError):
+        return AIUnavailable("The AI provider is rate-limiting requests. Try again in a minute.")
+    if isinstance(exc, anthropic.APITimeoutError):
+        return AIUnavailable("The AI provider did not answer in time.")
+    if isinstance(exc, anthropic.APIConnectionError):
+        return AIUnavailable("The AI provider could not be reached (network).")
+    if isinstance(exc, anthropic.APIStatusError):
+        return AIUnavailable(f"The AI provider returned an error ({exc.status_code}).")
+    return AIUnavailable("The AI provider returned an unexpected response.")
 
 
 class AnthropicProvider:
@@ -29,16 +43,8 @@ class AnthropicProvider:
                         "input_schema": request.output_schema}],
                 tool_choice={"type": "tool", "name": request.output_name},
             )
-        except anthropic.AuthenticationError as exc:
-            raise AIUnavailable("The Anthropic API key was rejected. Check ANTHROPIC_API_KEY.") from exc
-        except anthropic.RateLimitError as exc:
-            raise AIUnavailable("The AI provider is rate-limiting requests. Try again in a minute.") from exc
-        except anthropic.APITimeoutError as exc:
-            raise AIUnavailable("The AI provider did not answer in time.") from exc
-        except anthropic.APIConnectionError as exc:
-            raise AIUnavailable("The AI provider could not be reached (network).") from exc
-        except anthropic.APIStatusError as exc:
-            raise AIUnavailable(f"The AI provider returned an error ({exc.status_code}).") from exc
+        except anthropic.APIError as exc:
+            raise _errors(exc) from exc
 
         block = next((b for b in msg.content if getattr(b, "type", None) == "tool_use"
                       and getattr(b, "name", None) == request.output_name), None)
@@ -48,3 +54,29 @@ class AnthropicProvider:
         return AIResponse(data=dict(block.input), model=getattr(msg, "model", self.model),
                           input_tokens=getattr(usage, "input_tokens", None),
                           output_tokens=getattr(usage, "output_tokens", None))
+
+    def converse(self, system: str, messages: list, tools: list[ToolDef], max_tokens: int,
+                 force_tool: str | None = None) -> ToolTurn:
+        """One step of a tool conversation (Messages API tool use). The SDK retries transient errors
+        (max_retries=2); anything else becomes AIUnavailable."""
+        try:
+            msg = self._client.messages.create(
+                model=self.model, max_tokens=max_tokens, system=system, messages=messages,
+                tools=[{"name": t.name, "description": t.description, "input_schema": t.input_schema} for t in tools],
+                tool_choice={"type": "tool", "name": force_tool} if force_tool else {"type": "any"},
+            )
+        except anthropic.APIError as exc:
+            raise _errors(exc) from exc
+        content, uses, text = [], [], []
+        for b in msg.content:
+            kind = getattr(b, "type", None)
+            if kind == "text":
+                content.append({"type": "text", "text": b.text})
+                text.append(b.text)
+            elif kind == "tool_use":
+                content.append({"type": "tool_use", "id": b.id, "name": b.name, "input": dict(b.input)})
+                uses.append(ToolUse(b.id, b.name, dict(b.input)))
+        usage = getattr(msg, "usage", None)
+        return ToolTurn(content=content, tool_uses=tuple(uses), text="\n".join(text),
+                        model=getattr(msg, "model", self.model), input_tokens=getattr(usage, "input_tokens", None),
+                        output_tokens=getattr(usage, "output_tokens", None))

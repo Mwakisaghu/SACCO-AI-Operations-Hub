@@ -74,9 +74,10 @@ def test_images_run_as_non_root_and_trust_configurable_proxies():
     import yaml
 
     services = yaml.safe_load((REPO / "docker-compose.yml").read_text())["services"]
-    assert set(services) == {"db", "backend", "maintenance", "frontend"}
+    assert set(services) == {"db", "backend", "maintenance", "scheduler", "frontend"}
     for name, svc in services.items():
         assert svc["security_opt"] == ["no-new-privileges:true"], name
         if name != "db":                                        # PostgreSQL needs its default capabilities
             assert svc["cap_drop"] == ["ALL"], name
     assert "ports" not in services["backend"]                  # the API is reached only through the web container
+    assert "ports" not in services["scheduler"] and services["scheduler"]["command"][-1] == "run-scheduler"

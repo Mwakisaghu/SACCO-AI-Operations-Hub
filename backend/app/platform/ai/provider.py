@@ -36,11 +36,42 @@ class AIResponse:
     output_tokens: int | None = None
 
 
+@dataclass(frozen=True)
+class ToolDef:
+    """A function the model may call during a tool conversation (D-111)."""
+
+    name: str
+    description: str
+    input_schema: dict
+
+
+@dataclass(frozen=True)
+class ToolUse:
+    id: str
+    name: str
+    input: dict
+
+
+@dataclass(frozen=True)
+class ToolTurn:
+    """One model response in a tool conversation. `content` is echoed back to the provider unchanged."""
+
+    content: list
+    tool_uses: tuple[ToolUse, ...]
+    text: str
+    model: str | None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+
+
 class AIProvider(Protocol):
     name: str
     model: str | None
 
     def complete(self, request: AIRequest) -> AIResponse: ...
+
+    # Optional: providers that support tool calling also implement
+    # converse(system, messages, tools, max_tokens, force_tool=None) -> ToolTurn
 
 
 class DisabledProvider:

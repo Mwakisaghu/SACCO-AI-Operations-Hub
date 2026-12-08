@@ -68,3 +68,17 @@ provider). Before relying on the statements:
 | R2-5 | Import a G/L entries export and confirm it gives the same statements as the trial balance | ⏳ Needs your export |
 | R2-6 | Run the AI tasks with your Claude key and review the commentary | ⏳ Needs your key |
 | R2-7 | Migration 0010 on your Neon database (`alembic upgrade head`) | ⏳ Needs your database |
+
+## Release 2.1: Claude financial analyst (1.2.0-rc.1)
+
+Built and tested here with synthetic data and a scripted stand-in for Claude. Before relying on it:
+
+| # | Item | Status |
+|---|---|---|
+| R2.1-1 | Migration 0011 on your database (`alembic upgrade head`), then `python -m app.cli sync-reference-data` | ⏳ Needs your database |
+| R2.1-2 | Run an analysis on your data; review the observations and adjust the thresholds in Settings (liquidity, capital, PAR, NPL are illustrative) | ⏳ Needs your team |
+| R2.1-3 | Review the indicator definitions against your policies and current SASRA requirements | ⏳ Needs your team |
+| R2.1-4 | Try the analyst conversation, commentary and forecast explanation with your Claude key (`AI_ENABLED=true`); check usage and the token limit | ⏳ Needs your key |
+| R2.1-5 | Prepare a forecast; review every derived assumption and its basis; compare a projection with your own plan | ⏳ Needs your team |
+| R2.1-6 | Run the scheduler (`run-scheduler`, `run-worker` or the Compose `scheduler` service) and switch on a weekly schedule | ⏳ Needs your server |
+| R2.1-7 | Email alerts: configure SMTP, switch on `email_alerts`, confirm administrators receive a test alert | ⏳ Optional |
