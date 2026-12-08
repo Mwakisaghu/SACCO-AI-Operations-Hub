@@ -19,7 +19,8 @@ Run these from the folder that holds `docker-compose.yml`:
 cp .env.example .env
 python3 -c "import secrets; print(secrets.token_urlsafe(48))"      # paste as SECRET_KEY
 # Edit .env: POSTGRES_PASSWORD, SECRET_KEY, FRONTEND_URL, CORS_ORIGINS, SMTP_* (section 3)
-docker compose up -d --build --wait
+docker compose up -d --build --wait db backend frontend
+docker compose up -d --no-deps maintenance scheduler
 docker compose exec backend python -m app.cli check-database
 docker compose exec backend python -m app.cli check-storage
 docker compose exec backend python -m app.cli send-test-email --to you@yoursacco.co.ke
@@ -30,6 +31,9 @@ docker compose exec backend python -m app.cli bootstrap \
 ```
 
 Services:
+
+The maintenance and scheduler processes have no HTTP healthcheck, so start them separately from
+the services checked with `--wait`.
 
 | Service | Purpose |
 |---|---|
@@ -53,7 +57,8 @@ is not published outside the Compose network.
 ```bash
 docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > backups/pre-upgrade_$(date +%F).dump
 git pull                     # or unpack the new release
-docker compose up -d --build --wait
+docker compose up -d --build --wait db backend frontend
+docker compose up -d --no-deps maintenance scheduler
 curl -fsS http://localhost:8080/health/ready
 ```
 Migrations run automatically when the backend starts. They are additive. To go back, restore the
