@@ -73,10 +73,12 @@ class RunService:
             raise NotFound(f"{label} not found")
         return row
 
-    def create(self, *, dataset_id: uuid.UUID, comparative_dataset_id: uuid.UUID | None = None,
-               budget_dataset_id: uuid.UUID | None = None, asset_register_id: uuid.UUID | None = None,
-               loan_portfolio_id: uuid.UUID | None = None, filters: dict | None = None,
-               name: str | None = None) -> FrRun:
+    def plan(self, *, dataset_id: uuid.UUID, comparative_dataset_id: uuid.UUID | None = None,
+             budget_dataset_id: uuid.UUID | None = None, asset_register_id: uuid.UUID | None = None,
+             loan_portfolio_id: uuid.UUID | None = None, filters: dict | None = None) -> dict:
+        """Validate and gather everything a run would use, without running the engine or saving anything.
+        `fingerprint` is the input fingerprint the run would get (the financial analyst uses it to reuse an
+        existing run instead of creating an identical one)."""
         ds = self._owned(FrDataset, dataset_id, "Dataset")
         if ds.kind != "actual":
             raise ValidationFailed("Choose a dataset of actual figures for the reporting period (budgets can only be "
@@ -109,6 +111,31 @@ class RunService:
         accounts = {a.account_no: engine.AccountInfo(a.account_no, a.name, a.nature, a.income_balance, a.account_type,
                                                      a.blocked)
                     for a in self.db.scalars(select(FrAccount).where(FrAccount.organisation_id == self.org))}
+        settings = settings_for(self.db, self.org)
+        mapping_snap = {"current": snapshot(cur_map), "comparative": snapshot(comp_map) if comp_map is not None else None}
+        inputs = {"dataset": str(ds.id), "comparative": str(comp.id) if comp else None,
+                  "budget": str(bud.id) if bud else None, "assets": str(reg.id) if reg else None,
+                  "portfolio": str(port.id) if port else None, "filters": filters, "template": template,
+                  "mapping": mapping_snap, "settings": {"tolerance": engine.m(settings.tolerance),
+                                                        "materiality": engine.m(settings.materiality),
+                                                        "significant_percent": str(settings.significant_percent)},
+                  "chart": {k: [v.name, v.nature, v.income_balance, v.account_type, v.blocked]
+                            for k, v in sorted(accounts.items())}}
+        return {"ds": ds, "comp": comp, "bud": bud, "reg": reg, "port": port, "filters": filters,
+                "template": template, "version": version, "cur_map": cur_map, "comp_map": comp_map,
+                "accounts": accounts, "settings": settings, "mapping_snap": mapping_snap, "inputs": inputs,
+                "fingerprint": fingerprint(inputs)}
+
+    def create(self, *, dataset_id: uuid.UUID, comparative_dataset_id: uuid.UUID | None = None,
+               budget_dataset_id: uuid.UUID | None = None, asset_register_id: uuid.UUID | None = None,
+               loan_portfolio_id: uuid.UUID | None = None, filters: dict | None = None,
+               name: str | None = None) -> FrRun:
+        pl = self.plan(dataset_id=dataset_id, comparative_dataset_id=comparative_dataset_id,
+                       budget_dataset_id=budget_dataset_id, asset_register_id=asset_register_id,
+                       loan_portfolio_id=loan_portfolio_id, filters=filters)
+        ds, comp, bud, reg, port = pl["ds"], pl["comp"], pl["bud"], pl["reg"], pl["port"]
+        filters, template, version, accounts = pl["filters"], pl["template"], pl["version"], pl["accounts"]
+        cur_map, comp_map, mapping_snap, inputs = pl["cur_map"], pl["comp_map"], pl["mapping_snap"], pl["inputs"]
         # Serialise run numbering per organisation.
         self.db.execute(select(Organisation.id).where(Organisation.id == self.org).with_for_update())
         inp = engine.EngineInput(
@@ -117,18 +144,11 @@ class RunService:
             comparative_mapping=to_entries(comp_map) if comp_map is not None else None,
             budget=dataset_input(self.db, bud) if bud else None,
             assets=self._assets(reg) if reg else None, portfolio=self._portfolio(port) if port else None,
-            filters=filters, settings=settings_for(self.db, self.org))
+            filters=filters, settings=pl["settings"])
         results, exceptions = engine.build(inp)
         exceptions.sort(key=lambda e: SEVERITY_ORDER[e["severity"]])
         counts = {s: sum(1 for e in exceptions if e["severity"] == s) for s in ("high", "medium", "low")}
         counts["total"] = len(exceptions)
-        mapping_snap = {"current": snapshot(cur_map), "comparative": snapshot(comp_map) if comp_map is not None else None}
-        inputs = {"dataset": str(ds.id), "comparative": str(comp.id) if comp else None,
-                  "budget": str(bud.id) if bud else None, "assets": str(reg.id) if reg else None,
-                  "portfolio": str(port.id) if port else None, "filters": filters, "template": template,
-                  "mapping": mapping_snap, "settings": results["settings"],
-                  "chart": {k: [v.name, v.nature, v.income_balance, v.account_type, v.blocked]
-                            for k, v in sorted(accounts.items())}}
         number = (self.db.scalar(select(func.max(FrRun.run_number)).where(FrRun.organisation_id == self.org)) or 0) + 1
         summary = {**results["summary"], "exceptions": counts}
         run = FrRun(organisation_id=self.org, run_number=number,

@@ -316,3 +316,14 @@ class FrCommentary(UUIDPk, Timestamps, OrgOwned, Base):
     origin: Mapped[str] = mapped_column(String(10), nullable=False)        # user | ai | ai_edited
     ai_analysis_id: Mapped[uuid.UUID | None] = _fk("ai_analyses", "SET NULL", nullable=True)
     updated_by: Mapped[uuid.UUID | None] = _fk("users", "SET NULL", nullable=True)
+
+
+# The Financial Analyst layer's tables live in the same agent (imported here so Alembic and the registry see them).
+from app.agents.financial_reporting.analyst.models import (  # noqa: F401
+    FaAnalysis,
+    FaCommentary,
+    FaForecast,
+    FaObservation,
+    FaSchedule,
+    FaSettings,
+)

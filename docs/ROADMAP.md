@@ -29,6 +29,16 @@ Goal: **replace repetitive Excel-based SACCO processes with specialised agents t
 | Web app | Dashboard, data imports, account mapping, runs and workspace, validation centre, reports, template | ✅ Done |
 | Acceptance | A real Business Central export, SASRA definitions checked by your team, user acceptance | ⏳ Needs your data |
 
+## Release 2.1 — Claude financial analyst (v1.2.0-rc.1)
+
+| Area | Delivered | Status |
+|---|---|---|
+| Analysis | Configurable indicators (ROA, ROE, NIM, cost of funds, liquidity, PAR...), budget against actual with year to date and year-end projection, rule-based observations with evidence | ✅ Done |
+| Modelling | Integrated three-statement forecasts from balanced postings through the reporting engine; base, optimistic, pessimistic and custom scenarios; versions | ✅ Done |
+| Monitoring | Schedules (daily, weekly, monthly) on the job runner, automatic analysis of new data, observation tracking, "no new data" checks, email alerts | ✅ Done |
+| Intelligence | Claude analyst with read-only tools; AI commentary (editable, labelled); nine PDF reports and two workbooks | ✅ Done |
+| Acceptance | Your data, thresholds and assumptions reviewed; live Claude | ⏳ Needs your data and key |
+
 ## Release 3+ — further agents (each reuses the platform)
 
 | Agent | Reuses | New work |

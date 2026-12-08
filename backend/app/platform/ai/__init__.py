@@ -7,6 +7,6 @@ from app.platform.ai.provider import (
     AIUnavailable,
     DisabledProvider,
 )
-from app.platform.ai.tasks import AIContext, AITask
+from app.platform.ai.tasks import AIContext, AITask, AITool, ToolResult
 
-__all__ = ["AIContext", "AIProvider", "AIRequest", "AIResponse", "AITask", "AIUnavailable", "DisabledProvider"]
+__all__ = ["AIContext", "AIProvider", "AIRequest", "AIResponse", "AITask", "AITool", "AIUnavailable", "DisabledProvider", "ToolResult"]

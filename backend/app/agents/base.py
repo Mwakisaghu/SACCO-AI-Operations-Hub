@@ -11,7 +11,8 @@ reads manifests to:
 - mount its API routers under /api/v1/agents/<slug>/,
 - list it in the Operations Centre catalogue,
 - import its ORM models so Alembic sees its tables,
-- offer AI tasks (explanations, summaries) through the platform AI service.
+- offer AI tasks (explanations, summaries) through the platform AI service,
+- contribute periodic hooks that the platform scheduler calls (scheduled analyses).
 
 Agents depend on platform services; the platform never imports agent internals
 except through the manifest. Agents never import each other.
@@ -83,6 +84,9 @@ class AgentManifest:
     # AI assistance the agent offers (task code -> AITask). The platform AI service runs them with
     # read-only context builders and guardrails; agents never call an AI vendor directly (D-064).
     ai_tasks: dict[str, "AITask"] = field(default_factory=dict)
+    # Periodic work the platform scheduler calls on every tick (D-112): name -> hook(now) -> runs queued.
+    # A hook opens its own sessions, decides what is due and queues operation runs; it never runs long work.
+    periodic: dict[str, Callable[..., int]] = field(default_factory=dict)
 
     def validate(self) -> None:
         prefix = f"{self.code}."

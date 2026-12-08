@@ -14,8 +14,10 @@ _Last updated: 2026-12-08_
 - **Phase 7 — Reports and Business Central outputs** ✅ (v0.8.0)
 - **Phase 8 — Production readiness** ✅ (v1.0.0-rc.1): Release 1 candidate
 - **Release 2 — Financial Reporting agent** ✅ (v1.1.0-rc.1): built and tested with synthetic data (see docs/agents/FINANCIAL_REPORTING.md)
+- **Release 2.1 — Claude financial analyst (FP&A)** ✅ (v1.2.0-rc.1): monitoring, indicators, budget analysis, three-statement forecasts and scenarios, Claude with read-only tools, management reports (see docs/agents/FINANCIAL_ANALYST.md)
 
 ## Current phase
+- **Financial analyst acceptance**: run an analysis and a forecast on your own data, review the derived assumptions and thresholds, switch on a schedule with the scheduler running, and try the analyst conversation with your Claude key (docs/RELEASE_CHECKLIST.md, Release 2.1)
 - **Financial Reporting acceptance**: import a real Business Central chart of accounts and trial balance, confirm the mapping, check the loan classification and indicators against current SASRA requirements, and compare a quarter's statements with your Excel workings
 - **Release 1 acceptance** (next): the release checklist's section C needs your data and systems: real statements from NCBA, KCB, Co-op and Equity; a Business Central journal import into a test company; Neon; Windows; live Claude; a user acceptance month. Then tag 1.0.0; Loan Repayment Reconciliation follows Financial Reporting
 
@@ -77,14 +79,15 @@ _Last updated: 2026-12-08_
 | User guide, administrator guide, test matrix, release checklist | Done (docs/) |
 | CI (GitHub Actions) | Tests, lint, dependency audits and a Docker build-and-run job; first run on GitHub after you push |
 | **Financial Reporting agent** (imports, mapping, template, statements engine, 17 exception categories, immutable runs, Excel/PDF, AI commentary, web app) | Done, tested with synthetic data and hand-calculated figures; **no real Business Central export tried yet** |
+| **Financial analyst** (indicators, budget analysis, observations, three-statement forecasts and scenarios, monitoring with schedules and observation tracking, Claude with read-only tools, AI commentary, 11 management reports, 4 new screens) | Done, tested with synthetic data, hand-calculated figures and a scripted stand-in for Claude; **no live Claude call made yet** |
 | Frontend: Reconciliations list, workspace (inputs, run with progress, KPIs, Matches / Unmatched / Exceptions / History, evidence, exact-total manual matching), Exception Centre | Done, browser-tested |
 
 ## Test status
 | Suite | Result |
 |---|---|
-| Backend pytest (PostgreSQL 16, migrations 0001→0010 applied fresh) | **370 passed** (314 earlier + 56 Financial Reporting) |
+| Backend pytest (PostgreSQL 16, migrations 0001→0011 applied fresh) | **400 passed** (370 earlier + 30 financial analyst) |
 | Backend pytest over SSL + password authentication + channel binding (Neon-like local database) | **241 passed**; 13,253 SQL statements, 53 s |
-| Frontend Vitest | **55 passed** (49 earlier + 6 Financial Reporting) |
+| Frontend Vitest | **61 passed** (55 earlier + 6 financial analyst) |
 | `tsc` + `vite build` | Passing |
 | Browser walkthrough: Bank Profiles page; scanned PDF → OCR → mapping → validated; MT940 validated without mapping and accepted | Passing, no console errors |
 | Migration 0003 upgrade/downgrade/upgrade | Passing |
@@ -95,6 +98,8 @@ _Last updated: 2026-12-08_
 | Migration 0008 upgrade/downgrade/upgrade; `alembic check` clean; immutability trigger refuses updates | Passing |
 | Migration 0009 upgrade/downgrade/upgrade; `alembic check` clean | Passing |
 | Migration 0010 upgrade/downgrade/upgrade; `alembic check` clean; run immutability trigger | Passing |
+| Migration 0011 upgrade/downgrade/upgrade; `alembic check` clean; analysis and forecast immutability triggers | Passing |
+| Browser walkthrough v1.2 (stand-in AI provider): Analyse now → dashboard with figures, indicators, budget and observations → repeat gives "No new data" → 12-month forecast (three scenarios, all checks passed) → AI explanation → assumption changed → version 2 → three statements and integrity checks → monitor the forecast → analyst conversation with two tool calls → monitoring history and schedule → AI commentary labelled → board pack PDF (13 pages, checked) and three-statement model downloaded → mobile dashboard | Passing, no console errors |
 | Browser walkthrough v1.1 (stand-in AI provider): six imports incl. Excel → suggest and confirm mappings → Q4 and Q1 runs (comparative chosen automatically) → statements, drill-down to file rows, cash flow reconciled, schedules, variance, validation → AI summary, commentary copied and edited, question → Excel pack (12 sheets) and PDF downloaded and checked → template, dashboard trends | Passing; one console warning (table whitespace) fixed |
 | Lint (`ruff check app tests alembic`, pinned ruff 0.16.9) | **0 findings** (79 earlier findings fixed) |
 | Dependency audits (`pip-audit`, `npm audit`) | No known vulnerabilities |
@@ -135,14 +140,16 @@ Lint: `backend/ruff.toml` pins the configuration; the whole backend passes with 
 11. No live Claude call has been made; the Anthropic provider is tested against a mocked client, and the Phase 6 prompts have not yet been tried on the real model. Check data-protection obligations before enabling AI on real member data.
 12. Running the full test suite against Neon is slow (est. 25–55 minutes); CI runs it instead.
 13. PDFs use the standard PDF fonts: characters outside Western European text print as "?".
+14. Financial analyst: indicator definitions and observation thresholds are configurable but unverified; forecast defaults come from one actual period (growth rates default to 0 unless derivable; gross loan repayments need G/L entries); live Claude behaviour is tested only with a scripted stand-in; scheduled analysis needs the scheduler process.
 
 ## Inputs that would improve accuracy (when available)
 - Anonymised statements from NCBA, KCB, Co-op and Equity (any format) to verify and version the profiles.
 - One Business Central bank ledger export (columns only) to confirm the mapping.
 
 ## Next steps
-1. Review and push `feature/financial-reporting-agent`; check that all three CI jobs pass (backend, frontend, docker).
-2. Financial Reporting acceptance (docs/RELEASE_CHECKLIST.md, Release 2 section): a real Business Central chart of accounts and trial balance, mapping review, SASRA definitions, comparison with your Excel workings.
-3. Work through docs/RELEASE_CHECKLIST.md section C with your data: bank statements, a Business Central journal import into a test company, Neon, Windows, live Claude, and a user acceptance month.
-4. Tag 1.0.0 when section C is done.
-5. Then the Loan Repayment (check-off) Reconciliation agent (docs/agents/LOAN_REPAYMENT_RECONCILIATION.md).
+1. Review and push `feature/financial-reporting-agent`, then `feature/claude-financial-analyst` (based on it); check that all three CI jobs pass (backend, frontend, docker).
+2. Financial analyst acceptance (docs/RELEASE_CHECKLIST.md, Release 2.1): your data, assumptions and thresholds reviewed, scheduler running, live Claude.
+3. Financial Reporting acceptance (docs/RELEASE_CHECKLIST.md, Release 2 section): a real Business Central chart of accounts and trial balance, mapping review, SASRA definitions, comparison with your Excel workings.
+4. Work through docs/RELEASE_CHECKLIST.md section C with your data: bank statements, a Business Central journal import into a test company, Neon, Windows, live Claude, and a user acceptance month.
+5. Tag 1.0.0 when section C is done.
+6. Then the Loan Repayment (check-off) Reconciliation agent (docs/agents/LOAN_REPAYMENT_RECONCILIATION.md).

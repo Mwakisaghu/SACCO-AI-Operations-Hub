@@ -82,7 +82,8 @@ def test_ai_off_by_default_and_everything_else_works(client, october):
         "explain_exception", "summarise_reconciliation", "management_commentary", "analyse_long_outstanding",
         "ask_reconciliation"]
     assert [t["code"] for t in st["tasks"] if t["agent"] == "financial_reporting"] == [
-        "summarise_performance", "management_commentary", "explain_movements", "review_data_quality", "ask_financials"]
+        "summarise_performance", "management_commentary", "explain_movements", "review_data_quality", "ask_financials",
+        "analyst_chat", "analysis_commentary", "forecast_commentary"]
     ex = exc_map(client, s["h"], s["rec"]["id"])["CHQ004530"]
     r = client.post(TASK, headers=s["h"], json={"subject_id": ex["id"]})
     assert r.status_code == 503 and "switched off" in r.json()["detail"]

@@ -4,7 +4,7 @@ registers, loan portfolios and account mappings. Built on the platform import pi
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -18,6 +18,7 @@ from app.agents.financial_reporting.ingestion import (
     LOAN_PORTFOLIO,
     TRIAL_BALANCE,
 )
+from app.agents.financial_reporting.models import FrDataset
 from app.agents.financial_reporting.permissions import P
 from app.core.errors import Gone
 from app.core.permissions import Perm
@@ -133,10 +134,18 @@ def apply_mapping(batch_id: uuid.UUID, body: MappingRequest, ctx: Import, db: DB
 
 
 @router.post("/imports/{batch_id}/accept")
-def accept(batch_id: uuid.UUID, ctx: Import, db: DB):
+def accept(batch_id: uuid.UUID, ctx: Import, db: DB, background_tasks: BackgroundTasks):
     svc = IngestionService(db, ctx)
     result = svc.accept(batch_id, AGENT)
-    return {**batch_out(db, svc.get_batch(batch_id, AGENT)), "result": result}
+    out = {**batch_out(db, svc.get_batch(batch_id, AGENT)), "result": result}
+    # New accounting data: the financial analyst analyses it when automatic analysis is switched on (D-117).
+    ds_id = (result or {}).get("dataset_id")
+    new_actuals = ds_id and db.scalar(select(FrDataset.kind).where(FrDataset.id == uuid.UUID(ds_id))) == "actual"
+    if new_actuals or out["target_schema"] in (FIXED_ASSETS, LOAN_PORTFOLIO):
+        from app.agents.financial_reporting.analyst.services.monitoring import queue_after_import
+
+        out["analysis_queued"] = bool(queue_after_import(db, ctx, background_tasks))
+    return out
 
 
 class DiscardRequest(BaseModel):

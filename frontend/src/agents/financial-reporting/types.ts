@@ -13,6 +13,9 @@ export const FR = {
   COMMENTARY_EDIT: "financial_reporting.commentary.edit",
   REPORT_VIEW: "financial_reporting.report.view",
   REPORT_GENERATE: "financial_reporting.report.generate",
+  ANALYST_VIEW: "financial_reporting.analyst.view",
+  ANALYST_RUN: "financial_reporting.analyst.run",
+  ANALYST_MANAGE: "financial_reporting.analyst.manage",
 } as const;
 
 export type FrImportKind = "chart_of_accounts" | "trial_balance" | "gl_entries" | "fixed_assets" | "loan_portfolio" | "account_mapping";
