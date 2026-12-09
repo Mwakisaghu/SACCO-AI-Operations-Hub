@@ -69,13 +69,26 @@ provider). Before relying on the statements:
 | R2-6 | Run the AI tasks with your Claude key and review the commentary | ⏳ Needs your key |
 | R2-7 | Migration 0010 on your Neon database (`alembic upgrade head`) | ⏳ Needs your database |
 
+## Release 3: Financial Analyst (1.2.0-rc.1)
+
+- [ ] Migrations 0011–0013 applied; `sync-reference-data` run; administrators sign in again (new permissions)
+- [ ] Settings: key saved, **Test connection** passes with the chosen model
+- [ ] Each quick action run on real data; figures compared with your own workings; check issues reviewed
+- [ ] Three-statement model: balance sheet balances, cash links; an assumption edited and re-run
+- [ ] Excel and PDF opened and reviewed
+- [ ] One schedule created; the scheduler service running; a run observed; a second tick with unchanged data skipped
+- [ ] SASRA thresholds in `backend/financial-analyst/instructions/FINANCIAL_ANALYST.md` checked against current rules
+- [ ] Data-protection review before sending real financial data to Anthropic
+- [ ] Monthly token limit set (`ai.monthly_token_limit`) if cost control is needed
+- [ ] Instructions page: an administrator edits a skill, checks, saves with a note; a member can read but not edit; reset works
+
 ## Release 2.1: Claude financial analyst (1.2.0-rc.1)
 
 Built and tested here with synthetic data and a scripted stand-in for Claude. Before relying on it:
 
 | # | Item | Status |
 |---|---|---|
-| R2.1-1 | Migration 0011 on your database (`alembic upgrade head`), then `python -m app.cli sync-reference-data` | ⏳ Needs your database |
+| R2.1-1 | Migrations through 0013 on your database (`alembic upgrade head`), then `python -m app.cli sync-reference-data` | ⏳ Needs your database |
 | R2.1-2 | Run an analysis on your data; review the observations and adjust the thresholds in Settings (liquidity, capital, PAR, NPL are illustrative) | ⏳ Needs your team |
 | R2.1-3 | Review the indicator definitions against your policies and current SASRA requirements | ⏳ Needs your team |
 | R2.1-4 | Try the analyst conversation, commentary and forecast explanation with your Claude key (`AI_ENABLED=true`); check usage and the token limit | ⏳ Needs your key |

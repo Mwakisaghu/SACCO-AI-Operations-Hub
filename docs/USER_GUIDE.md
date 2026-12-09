@@ -142,7 +142,48 @@ section shows whether it is AI-generated or written by a person; that label is p
 On *Reports and exports*, generate the Excel pack or a PDF. A run with high-severity exceptions prints as PRELIMINARY.
 Nothing is posted to Business Central.
 
-# Financial analyst
+## Financial Analyst agent (Release 3)
+
+The Financial Analyst answers financial questions with Claude, using your imported accounting data.
+
+## 1. Before you start
+- Import a chart of accounts and at least one trial balance in **Financial Reporting › Data Imports** (a budget, an
+  earlier period, a loan portfolio and a fixed asset register make the analysis richer).
+- An administrator opens **Financial Analyst › Settings**, adds an Anthropic API key (or relies on the server's key),
+  chooses the model and clicks **Test connection**.
+
+## 2. Ask
+Open **Workspace**. Type a request ("Analyse November against budget and explain the main variances") or pick a quick
+action. **Options** lets you choose the period, the forecast horizon, the model frequency, scenarios and uploaded
+files. Click **Run analysis**: the stages appear as they happen. You can leave the page; the analysis carries on.
+
+## 3. Review
+- **Results**: summary, key metrics (each labelled actual, budget, estimate or projected), sections with charts and
+  tables, ratios with formulas, budget variances, cash forecast with shortfall warnings, risks, recommendations,
+  limitations and hypotheses.
+- **Three-statement model**: assumptions, income statement, financial position, cash flow, supporting schedules,
+  scenarios and model checks. Change an assumption and click **Re-run with these assumptions**: a new analysis is
+  created; the original stays unchanged.
+- **Checks and audit**: the integrity checks, the data used, the skills and Claude's data look-ups. "Check issues"
+  means some checks still failed: review those figures before relying on them.
+
+## 4. Export, compare, schedule
+- **Excel** or **PDF** on the analysis page. Reports say they were prepared by AI and need review.
+- **History**: tick two analyses and click **Compare**.
+- **Schedules**: for example the management report monthly on the 5th at 07:00 on the previous month's data; choose
+  whether to skip or send a short update when nothing has changed.
+
+## 5. Your own files
+**Data** lets you upload spreadsheets or CSV files (plans, management accounts, schedules) and include them in a
+request. Do not upload member personal data.
+## 6. Change how the analyst works (administrators)
+**Instructions** shows the global instructions and each skill. Open a file, edit the text, click **Check**, then
+**Save** and write a short note (for example "Liquidity minimum updated per SASRA circular"). The next analysis uses
+it. **Compare with built-in** shows what you changed; **History** lets you view or restore any earlier version;
+**Reset to built-in** returns to the shipped file. **Try selection** shows which skills a request would load before
+you run it. **New skill** adds your own procedure (give it keywords so requests can select it). A change that would
+stop analyses from working cannot be saved.
+## Financial analyst in Financial Reporting
 
 The financial analyst works on the reporting runs you already generate. Nothing it shows is estimated by AI.
 

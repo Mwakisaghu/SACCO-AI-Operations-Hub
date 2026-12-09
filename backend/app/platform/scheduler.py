@@ -1,6 +1,6 @@
 """Platform scheduler (D-112): calls every agent's periodic hooks once per tick.
 
-A hook decides what is due (for example an organisation's weekly financial analysis), queues operation runs
+A hook decides what is due (for example a scheduled analysis or newly imported financial data), queues operation runs
 through the job runner and returns how many it queued. Execution follows JOB_MODE: in `worker` mode the
 runs stay queued for `run-worker`; otherwise the scheduler process executes them itself. Hooks must be safe
 to call from several scheduler processes at once (they claim due work with SELECT ... FOR UPDATE SKIP LOCKED).

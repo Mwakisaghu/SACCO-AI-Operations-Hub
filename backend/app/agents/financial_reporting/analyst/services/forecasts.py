@@ -1,4 +1,4 @@
-"""Forecasts and scenarios: create, revise (a new version), list, compare and preview (D-115, D-116).
+"""Forecasts and scenarios: create, revise (a new version), list, compare and preview (D-124, D-125).
 
 A forecast saves everything needed to reproduce it: the base run, the frequency and horizon, the base
 assumptions with the calculation each came from, every scenario's adjustments and overrides, and the

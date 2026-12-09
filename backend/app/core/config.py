@@ -84,6 +84,12 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     ai_model: str = Field(default="claude-sonnet-5-5", validation_alias=AliasChoices("AI_MODEL", "ANTHROPIC_MODEL"))
     ai_timeout_seconds: int = Field(default=60, ge=5, le=300)
+    # Financial Analyst agent (Claude performs the analysis; D-113)
+    financial_analyst_content_dir: str = ""      # instructions and skills; default: <backend>/financial-analyst
+    financial_analyst_models: str = "claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5"
+    financial_analyst_timeout_seconds: int = Field(default=300, ge=30, le=900)
+    financial_analyst_max_output_tokens: int = Field(default=16000, ge=2000, le=20000)
+    financial_analyst_max_tool_calls: int = Field(default=10, ge=0, le=30)
     ai_max_output_tokens: int = Field(default=2000, ge=256, le=8000)
     ai_max_tool_calls: int = Field(default=8, ge=1, le=20)  # tool calls per AI answer (financial analyst)
 

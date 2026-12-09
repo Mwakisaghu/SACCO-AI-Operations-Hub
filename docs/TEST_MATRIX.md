@@ -79,7 +79,27 @@ engine.
 | AI commentary reviewed, edited and labelled | `test_fr_reports_ai.py::test_ai_commentary_review_and_edit` |
 | Web app: statement table, helpers, run workspace, AI unavailable, two-agent routing | `frontend/src/test/financial-reporting.test.tsx` |
 
-## Release 2.1: financial analyst (v1.2.0-rc.1)
+## Release 3: Financial Analyst (v1.2.0-rc.1)
+
+| Requirement | Tests |
+|---|---|
+| Instruction loading, edits take effect, missing/duplicate files | `test_analyst_content_checks.py::test_instructions_and_seven_skills_load`, `test_edited_skill_is_used_on_next_load`, `test_missing_instructions_file_is_reported`, `test_duplicate_skill_names_are_rejected` |
+| Skill selection (quick actions, keywords, includes, default, explicit) | `test_quick_actions_select_skills`, `test_keywords_select_skills`, `test_default_and_explicit_selection`, `test_analyst_api.py::test_skill_selection_from_free_text` |
+| Claude workflow, facts, tools, stages, usage | `test_analyst_api.py::test_performance_run_end_to_end`, `test_tool_limit_forces_submission` |
+| Output validation and revision | `test_traceability`, `test_ratio_and_variance_arithmetic`, `test_cash_forecast_rollforward_and_continuity`, `test_model_links_and_balancing`, `test_actual_model_lines_trace_to_trial_balance`, `test_completeness`, `test_checks_trigger_one_revision`, `test_errors_remaining_after_revision_are_shown`, `test_untraceable_metric_is_caught` |
+| Three-statement model integrity | `test_model_links_and_balancing`, frontend `shows results and the three-statement workspace…` |
+| Schedules: timing, duplicates, failures, unchanged data, missed runs | `test_analyst_schedules.py` (13 tests) |
+| History, compare, re-run, immutability | `test_rerun_with_edited_assumptions_and_compare`, `test_finished_runs_are_immutable`, `test_runs_table_records_run_numbers_per_organisation` |
+| Exports | `test_excel_and_pdf_reports`, `test_failed_run_cannot_be_exported` |
+| API key never exposed; admin-only configuration | `test_api_key_is_encrypted_and_never_returned`, frontend `never shows the API key…` |
+| AI unavailable; app continues | `test_unavailable_without_key_and_nothing_queued`, `test_provider_failure_is_recorded_and_app_continues`, `test_connection_test_and_switch_off` |
+| Read-only data access; isolation | `test_data_provider_is_read_only`, `test_organisation_isolation`, `test_agent_can_be_disabled_by_administrator` |
+| Uploads | `test_uploads_are_sent_as_facts` |
+
+Outside automated tests: a live run with a real Anthropic key (release checklist).
+| Instructions and skills editable in the app (validation, versions, restore, reset, new skill, isolation, fallback) | `test_analyst_instructions.py` (11 tests), frontend `instructions` tests (5) |
+
+## Release 2.1: Financial Reporting analyst (v1.2.0-rc.1)
 
 | Requirement | Tests |
 |---|---|

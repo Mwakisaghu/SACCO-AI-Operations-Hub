@@ -1,4 +1,4 @@
-"""Deterministic financial analysis of one reporting run (D-114): key figures, budget performance and
+"""Deterministic financial analysis of one reporting run (D-123): key figures, budget performance and
 observations. Every figure comes from the run's stored results (the reporting engine) or from the imported
 data passed in; every observation carries the evidence it rests on. No database, no AI.
 """

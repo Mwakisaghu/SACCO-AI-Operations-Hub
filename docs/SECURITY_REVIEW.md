@@ -66,7 +66,23 @@ tests (`tests/test_security.py` and the rest of the suite), and a production-mod
   version, run, review note and commentary edit is in the audit trail.
 - No new dependencies; no new environment variables or secrets.
 
-## Addendum: financial analyst (v1.2.0-rc.1)
+## Addendum: Financial Analyst agent (v1.2.0-rc.1)
+
+| Area | Control |
+|---|---|
+| API key | Organisation key encrypted at rest (Fernet, key derived from `SECRET_KEY`); write-only endpoint; responses carry only source and last four characters; never logged or audited; validation errors do not echo input; administrators only |
+| Data access | No SQL from the model; fixed parameterised queries filtered by organisation inside `SET TRANSACTION READ ONLY` (a write is refused, tested); tool results capped in size |
+| Personal data | Loan portfolio aggregated (no loan or member numbers); uploads warned against member personal data; facts stored on the run for audit (same retention as other records) |
+| Integrity | Finished runs immutable (trigger); checks on every result; reports labelled AI and marked REVIEW unless all checks pass; downloads checksum-verified |
+| Uploads | Platform file detection (bytes decide the format), macro workbooks refused, size limit, formulas not evaluated, values neutralised in exports |
+| Cost and availability | Organisation AI switch and monthly token limit apply; tool-call and output-token caps; schedules skip unchanged data by default; retries bounded (two) |
+| Isolation | Every query and endpoint scoped to the organisation (tested) |
+
+Residual: Claude's judgement is not independently recalculated (only mechanically checked); review before use.
+Rotating `SECRET_KEY` makes the stored key unreadable by design (re-enter it).
+| Instructions editing | Administrators only; every save validated and test-loaded; append-only versions with notes, authors and SHA-256; audit entries; per-organisation; shipped files never written; unusable edits fall back to built-in |
+
+## Addendum: Financial Reporting analyst (v1.2.0-rc.1)
 
 - **AI tools are read-only by construction**: each tool call runs in its own `SET TRANSACTION READ ONLY` session; a write attempt fails and is returned to the model as an error (tested). Tool inputs are validated by Pydantic models; organisation scoping is enforced in every tool.
 - **No raw records to the model**: tools return validated, aggregated figures; no member numbers, names, individual loans, assets or files. Tool outputs are capped (60,000 characters per call) and calls are limited (`AI_MAX_TOOL_CALLS`).

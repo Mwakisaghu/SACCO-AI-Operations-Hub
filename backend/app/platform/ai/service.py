@@ -61,6 +61,11 @@ def set_provider_override(provider: AIProvider | None) -> None:
     _override = provider
 
 
+def provider_override() -> AIProvider | None:
+    """The provider installed by set_provider_override (tests), if any."""
+    return _override
+
+
 def get_provider() -> AIProvider:
     if _override is not None:
         return _override
@@ -105,6 +110,10 @@ class AIService:
         provider = get_provider()
         if isinstance(provider, DisabledProvider):
             return False, provider.reason
+        return self.availability_for_agent()
+
+    def availability_for_agent(self) -> tuple[bool, str | None]:
+        """The organisation's AI switch and monthly token limit, for agents with their own connection (D-115)."""
         settings = SettingsService(self.db)
         if not _truthy(settings.value(self.ctx.organisation_id, ORG_SWITCH)):
             return False, "AI assistance is switched off for this organisation (Settings → AI assistance)."

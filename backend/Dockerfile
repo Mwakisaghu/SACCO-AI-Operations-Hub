@@ -11,6 +11,7 @@ RUN pip install -r requirements.txt
 COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
+COPY financial-analyst ./financial-analyst
 COPY docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh && useradd --system --uid 10001 --home /app appuser \
     && mkdir -p /data/storage && chown -R appuser /data

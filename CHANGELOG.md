@@ -2,9 +2,42 @@
 
 All notable changes are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: SemVer.
 
-## [1.2.0-rc.1] — 2026-12-08 — Release 2.1: Claude financial analyst (FP&A)
+## [1.2.0-rc.1] — 2026-12-09 — Release 3: Financial Analyst agent
 
 ### Added
+- **Financial Analyst agent** (`financial_analyst`, enabled for existing organisations by migration 0012): Claude
+  performs financial performance analysis, budget vs actual, cash flow forecasting, three-statement modelling, SACCO
+  financial health, risk analysis and management reports / board packs from the organisation's data
+  (docs/agents/FINANCIAL_ANALYST.md):
+  - global instructions (`backend/financial-analyst/instructions/FINANCIAL_ANALYST.md`) and seven skills, each a
+    `SKILL.md`, selected per request by quick action or keywords; SHA-256 of every file recorded on each run
+  - Financial Data Provider: Financial Reporting's accepted imports read-only (fixed, organisation-scoped queries in a
+    read-only transaction) plus the analyst's own uploads; loan data aggregated without loan or member numbers
+  - Claude tool conversation with read-only data tools and a structured `submit_analysis` result
+  - integrity checks (traceability, arithmetic, statement links, no balancing figures, completeness) with one
+    revision round; issues shown in the app and in reports
+  - scheduled analyses: once, daily, weekly, monthly; period rules; duplicate prevention; catch-up after downtime;
+    skip or monitoring update when data is unchanged; retries after provider failures; execution history
+  - web app: workspace with quick actions and live execution stages, results, three-statement workspace (seven
+    tabs, editable assumptions and re-run), history with compare, schedules, data and uploads, settings
+  - Anthropic settings: organisation API key encrypted at rest and never sent to the browser, model choice, on/off,
+    connection test, usage
+  - Excel workbook (up to 14 sheets) and PDF report, stored with checksums
+  - **Instructions page**: view the global instructions and skills; administrators edit them in the app (checked
+    before saving, change note, versions with history, compare with built-in, restore, reset, new skills, selection
+    preview). Edits are per organisation (migration 0013, append-only); the shipped files stay the defaults
+- Platform: tool conversations in the AI provider (D-111); platform scheduler with `run-scheduler` and a `scheduler`
+  Compose service (D-112); `AIService.availability_for_agent`.
+
+### Changed
+- Hub version 1.2.0-rc.1. `financial_analyst.configure` is administrator-only (D-115).
+
+### Integration
+- The separate Financial Analyst agent is available alongside the Financial Reporting analyst.
+
+### Financial Reporting analyst (Release 2.1)
+
+#### Added
 - **Financial analyst** in the Financial Reporting agent (agent version 1.1.0-rc.1, migration 0011; see `docs/agents/FINANCIAL_ANALYST.md`):
   - deterministic indicators with configurable definitions (ROA, ROE, net interest margin, yield, cost of funds, operating expense ratio, cost to income, loan to deposit, liquidity, institutional capital, PAR 30/90, NPL, provision coverage)
   - budget against actual with contributing accounts, year to date against an annual budget, year-end projection and balance-sheet budget
@@ -16,11 +49,10 @@ All notable changes are recorded here. Format: [Keep a Changelog](https://keepac
   - web app: Financial Intelligence dashboard, Financial Analyst, Forecasts & Scenarios, Monitoring, analysis pages
 - **Platform**: tool calling for AI tasks (`AITool`, `AI_MAX_TOOL_CALLS`); a scheduler with agent `periodic` hooks (`run-scheduler`; `run-worker` ticks it); `run-financial-analysis` command; `scheduler` Compose service.
 
-### Changed
+#### Changed
 - `RunService.plan()` gathers a run's inputs and fingerprint without saving (used to reuse identical runs); `create()` unchanged in behaviour.
 - A failing AI tool is returned to the model as an error, never raised.
 - Hub version 1.2.0-rc.1.
-
 ## [1.1.0-rc.1] — 2026-12-08 — Release 2: Financial Reporting agent
 
 ### Added

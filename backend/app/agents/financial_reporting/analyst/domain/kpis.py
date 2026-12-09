@@ -1,4 +1,4 @@
-"""Financial performance indicators with configurable, documented formulas (D-113).
+"""Financial performance indicators with configurable, documented formulas (D-122).
 
 A definition names template line codes for its numerator and denominator and how each is measured:
 

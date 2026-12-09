@@ -137,7 +137,26 @@ transactions, matches, exceptions, adjustments or the calculation.
 
 No test calls the real API. The first live call is a manual check after you add a key.
 
-## 7. Tool calling (v1.2, D-111)
+## 7. Financial Analyst (Release 3)
+
+The Financial Analyst is the first agent in which Claude performs the analysis itself (D-113). It does not use the
+platform AI task runner; it uses the same provider layer through tool conversations (D-111):
+
+- system prompt = global instructions + selected skills + output contract (files under `backend/financial-analyst`);
+- first message = request, options, user-edited assumptions and the facts (exact decimals, debit-positive);
+- tools = six read-only data tools executed by the Financial Data Provider (≤ `FINANCIAL_ANALYST_MAX_TOOL_CALLS`)
+  and `submit_analysis`, whose input schema is the result;
+- result checked (D-116); errors returned once for revision.
+
+Guardrails that still apply: Claude never writes data (read-only transaction), receives no member or loan numbers,
+cannot post, approve or change records, and its result is labelled AI in the app and in reports. Facts sent, tool
+calls, skills (SHA-256), model and tokens are stored on each run. Each run also writes an `ai_analyses` row
+(`agent_code = financial_analyst`), so the organisation's monthly token limit and usage report include it.
+
+Key handling differs from other agents (D-115): an administrator may store an organisation key (encrypted with a
+key derived from `SECRET_KEY`); otherwise `ANTHROPIC_API_KEY` is used when `AI_ENABLED=true`.
+
+## 8. Tool calling (v1.2, D-111)
 
 An `AITask` may declare `tools=(AITool(name, description, input_model, run), ...)` and `max_tool_calls`. The service:
 1. sends the context, the tools and an answer tool (the task's output model) to the provider's `converse()`;

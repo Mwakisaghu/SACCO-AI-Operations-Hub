@@ -138,7 +138,7 @@ def accept(batch_id: uuid.UUID, ctx: Import, db: DB, background_tasks: Backgroun
     svc = IngestionService(db, ctx)
     result = svc.accept(batch_id, AGENT)
     out = {**batch_out(db, svc.get_batch(batch_id, AGENT)), "result": result}
-    # New accounting data: the financial analyst analyses it when automatic analysis is switched on (D-117).
+    # New accounting data: the financial analyst analyses it when automatic analysis is switched on (D-126).
     ds_id = (result or {}).get("dataset_id")
     new_actuals = ds_id and db.scalar(select(FrDataset.kind).where(FrDataset.id == uuid.UUID(ds_id))) == "actual"
     if new_actuals or out["target_schema"] in (FIXED_ASSETS, LOAN_PORTFOLIO):

@@ -236,8 +236,28 @@ the Financial Reporting pages load on first use.
 
 Details: [agents/FINANCIAL_REPORTING.md](agents/FINANCIAL_REPORTING.md).
 
-## 12. Financial analyst (Release 2.1)
+## 12. Financial Analyst agent (Release 3)
+
+An independent agent (`app/agents/financial_analyst`, D-113) in which Claude performs the analysis. It shares the
+platform (jobs, scheduler, AI provider, deliverables, storage, audit, settings) and imports no other agent's code.
+
+| Module | Responsibility |
+|---|---|
+| `content.py` | Loads `backend/financial-analyst/instructions/FINANCIAL_ANALYST.md` and `skills/*/SKILL.md`; selects skills; builds the system prompt |
+| `data_provider.py` | Financial Data Provider: fixed, organisation-scoped SQL over Financial Reporting's accepted tables and `analyst_uploads`, in a READ ONLY transaction; period rules; facts; data fingerprint; tool functions |
+| `runner.py` | Claude tool conversation (read-only tools, `submit_analysis`), tool-call cap, revision round |
+| `schema.py` | Pydantic schema of the result and the output contract |
+| `checks.py` | Integrity checks (D-116) |
+| `connection.py` | Encrypted organisation key, model, availability, connection test, usage (D-115) |
+| `service.py` | Runs: create, execute (job handler with real stages), history, compare, re-run |
+| `schedules.py` | Schedules and the scheduler hook (D-117) |
+| `uploads.py`, `reports.py`, `api.py` | Uploads, Excel/PDF, HTTP API |
+
+Platform additions: `converse()` tool conversations in the provider (D-111) and the scheduler (D-112). Data flow and
+stages are described in docs/agents/FINANCIAL_ANALYST.md.
+
+## 13. Financial analyst (Release 2.1)
 
 A layer inside the Financial Reporting agent (`agents/financial_reporting/analyst/`): `domain/` (KPIs, analysis and observations, forecast: pure Decimal code), `services/` (data access, analysis snapshot, monitoring and schedules, forecasts, commentary, reports), `ai.py` (tasks and read-only tools), `api/`, `reports/`, `models.py` (`fa_*` tables, migration 0011).
 
-Platform additions: **AI tool calling** (`AITool`, `AIService._run_with_tools`, `AnthropicProvider.converse`) and the **scheduler** (`AgentManifest.periodic`, `platform/scheduler.py`, `run-scheduler`). Forecast periods are prepared by the reporting engine itself from line-level postings, so actual and projected statements share one calculation path. See docs/agents/FINANCIAL_ANALYST.md and D-111 to D-120.
+Platform additions: **AI tool calling** (`AITool`, `AIService._run_with_tools`, `AnthropicProvider.converse`) and the **scheduler** (`AgentManifest.periodic`, `platform/scheduler.py`, `run-scheduler`). Forecast periods are prepared by the reporting engine itself from line-level postings, so actual and projected statements share one calculation path. See docs/agents/FINANCIAL_ANALYST.md and D-122 to D-129.

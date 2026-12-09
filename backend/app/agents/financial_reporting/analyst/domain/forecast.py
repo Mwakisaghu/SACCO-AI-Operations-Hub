@@ -1,4 +1,4 @@
-"""Integrated three-statement forecasting (D-115). Deterministic, Decimal only, no database and no AI.
+"""Integrated three-statement forecasting (D-124). Deterministic, Decimal only, no database and no AI.
 
 How it works:
 

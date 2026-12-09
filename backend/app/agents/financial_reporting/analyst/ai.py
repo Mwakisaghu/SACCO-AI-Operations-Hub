@@ -1,4 +1,4 @@
-"""Claude as financial analyst: AI tasks and read-only tools (D-111, D-118).
+"""Claude as financial analyst: AI tasks and read-only tools (D-111, D-127).
 
 The analyst conversation gets an inventory of what the organisation has (runs, the latest analysis, open
 observations, forecasts, monitoring status) and may call controlled tools that return figures from the
