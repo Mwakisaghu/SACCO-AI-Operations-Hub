@@ -32,10 +32,27 @@ All notable changes are recorded here. Format: [Keep a Changelog](https://keepac
 ### Changed
 - Hub version 1.2.0-rc.1. `financial_analyst.configure` is administrator-only (D-115).
 
-### Removed
-- The unreleased engine-based financial analyst inside Financial Reporting (`fa_*` tables are dropped by migration
-  0012 where they exist).
+### Integration
+- The separate Financial Analyst agent is available alongside the Financial Reporting analyst.
 
+### Financial Reporting analyst (Release 2.1)
+
+#### Added
+- **Financial analyst** in the Financial Reporting agent (agent version 1.1.0-rc.1, migration 0011; see `docs/agents/FINANCIAL_ANALYST.md`):
+  - deterministic indicators with configurable definitions (ROA, ROE, net interest margin, yield, cost of funds, operating expense ratio, cost to income, loan to deposit, liquidity, institutional capital, PAR 30/90, NPL, provision coverage)
+  - budget against actual with contributing accounts, year to date against an annual budget, year-end projection and balance-sheet budget
+  - rule-based observations with evidence and configurable thresholds
+  - integrated three-statement forecasts (monthly, quarterly, annual) prepared by the reporting engine from balanced postings; base, optimistic, pessimistic and management-defined scenarios; immutable versions; integrity checks per period
+  - continuous monitoring: daily, weekly or monthly schedules, automatic analysis of new data, observation tracking (new, continuing, worsened, improved, resolved), `no_new_data` checks, optional email alerts
+  - Claude analyst conversation with ten read-only tools; AI commentary on analyses (editable, labelled); forecast explanations
+  - nine PDF management reports and two Excel workbooks (analysis, three-statement model)
+  - web app: Financial Intelligence dashboard, Financial Analyst, Forecasts & Scenarios, Monitoring, analysis pages
+- **Platform**: tool calling for AI tasks (`AITool`, `AI_MAX_TOOL_CALLS`); a scheduler with agent `periodic` hooks (`run-scheduler`; `run-worker` ticks it); `run-financial-analysis` command; `scheduler` Compose service.
+
+#### Changed
+- `RunService.plan()` gathers a run's inputs and fingerprint without saving (used to reuse identical runs); `create()` unchanged in behaviour.
+- A failing AI tool is returned to the model as an error, never raised.
+- Hub version 1.2.0-rc.1.
 ## [1.1.0-rc.1] — 2026-12-08 — Release 2: Financial Reporting agent
 
 ### Added

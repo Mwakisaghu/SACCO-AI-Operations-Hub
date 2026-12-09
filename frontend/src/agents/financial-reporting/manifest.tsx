@@ -1,4 +1,4 @@
-import { BarChart3, ClipboardList, FileBarChart, FileUp, LayoutDashboard, ListTree, ShieldCheck } from "lucide-react";
+import { Activity, BarChart3, Brain, ClipboardList, FileBarChart, FileUp, LayoutDashboard, LineChart, ListTree, MessageSquareText, ShieldCheck } from "lucide-react";
 import { type ComponentType, lazy, Suspense } from "react";
 import { Spinner } from "@/components/ui";
 import type { AgentUiManifest } from "../types";
@@ -16,6 +16,10 @@ export const financialReportingUi: AgentUiManifest = {
   slug: FR_SLUG,
   nav: [
     { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard, perm: FR.VIEW },
+    { path: "/intelligence", label: "Financial Intelligence", icon: Brain, perm: FR.ANALYST_VIEW },
+    { path: "/analyst", label: "Financial Analyst", icon: MessageSquareText, perm: FR.ANALYST_VIEW },
+    { path: "/forecasts", label: "Forecasts & Scenarios", icon: LineChart, perm: FR.ANALYST_VIEW },
+    { path: "/monitoring", label: "Monitoring", icon: Activity, perm: FR.ANALYST_VIEW },
     { path: "/imports", label: "Data Imports", icon: FileUp, perm: FR.VIEW },
     { path: "/mapping", label: "Account Mapping", icon: ListTree, perm: FR.VIEW },
     { path: "/runs", label: "Reporting Runs", icon: BarChart3, perm: FR.VIEW },
@@ -33,5 +37,11 @@ export const financialReportingUi: AgentUiManifest = {
     { path: "validation", element: page(() => import("./pages/ValidationPage"), "ValidationPage") },
     { path: "reports", element: page(() => import("./pages/ReportsPage"), "FrReportsPage"), perm: FR.REPORT_VIEW },
     { path: "template", element: page(() => import("./pages/TemplatePage"), "TemplatePage") },
+    { path: "intelligence", element: page(() => import("./analyst/pages/IntelligencePage"), "IntelligencePage"), perm: FR.ANALYST_VIEW },
+    { path: "analyst", element: page(() => import("./analyst/pages/AnalystPage"), "AnalystPage"), perm: FR.ANALYST_VIEW },
+    { path: "forecasts", element: page(() => import("./analyst/pages/ForecastsPage"), "ForecastsPage"), perm: FR.ANALYST_VIEW },
+    { path: "forecasts/:id", element: page(() => import("./analyst/pages/ForecastDetailPage"), "ForecastDetailPage"), perm: FR.ANALYST_VIEW },
+    { path: "monitoring", element: page(() => import("./analyst/pages/MonitoringPage"), "MonitoringPage"), perm: FR.ANALYST_VIEW },
+    { path: "analyses/:id", element: page(() => import("./analyst/pages/AnalysisPage"), "AnalysisPage"), perm: FR.ANALYST_VIEW },
   ],
 };

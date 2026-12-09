@@ -91,6 +91,7 @@ class Settings(BaseSettings):
     financial_analyst_max_output_tokens: int = Field(default=16000, ge=2000, le=20000)
     financial_analyst_max_tool_calls: int = Field(default=10, ge=0, le=30)
     ai_max_output_tokens: int = Field(default=2000, ge=256, le=8000)
+    ai_max_tool_calls: int = Field(default=8, ge=1, le=20)  # tool calls per AI answer (financial analyst)
 
     # Email delivery for password resets: "console" logs that a reset was issued (the link only
     # outside production); "smtp" sends it through your mail server; "disabled" sends nothing.

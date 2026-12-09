@@ -64,8 +64,8 @@ services:
       backend:
         condition: service_healthy
 
-  # Scheduler: starts due Financial Analyst schedules once a minute and runs them (JOB_MODE=background or
-  # inline). With JOB_MODE=worker, run `run-worker` instead (it also ticks the scheduler).
+  # Scheduler: queues scheduled work, including Financial Analyst schedules and analyses of newly imported data,
+  # once a minute (JOB_MODE=background or inline). With JOB_MODE=worker, run `run-worker` instead.
   scheduler:
     image: sacco-hub-backend:${APP_VERSION:-latest}
     restart: unless-stopped

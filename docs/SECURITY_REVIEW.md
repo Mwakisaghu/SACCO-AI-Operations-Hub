@@ -81,3 +81,13 @@ tests (`tests/test_security.py` and the rest of the suite), and a production-mod
 Residual: Claude's judgement is not independently recalculated (only mechanically checked); review before use.
 Rotating `SECRET_KEY` makes the stored key unreadable by design (re-enter it).
 | Instructions editing | Administrators only; every save validated and test-loaded; append-only versions with notes, authors and SHA-256; audit entries; per-organisation; shipped files never written; unusable edits fall back to built-in |
+
+## Addendum: Financial Reporting analyst (v1.2.0-rc.1)
+
+- **AI tools are read-only by construction**: each tool call runs in its own `SET TRANSACTION READ ONLY` session; a write attempt fails and is returned to the model as an error (tested). Tool inputs are validated by Pydantic models; organisation scoping is enforced in every tool.
+- **No raw records to the model**: tools return validated, aggregated figures; no member numbers, names, individual loans, assets or files. Tool outputs are capped (60,000 characters per call) and calls are limited (`AI_MAX_TOOL_CALLS`).
+- **Prompt injection**: tool results and stored text are declared data in the system prompt; answers are post-validated (references and amounts against context and tool results); suggested actions are filtered to known report kinds and assumption codes and are only executed by a person.
+- **Background analyses** run as the member who saved the schedule (or who accepted the data); if that member is no longer active the analysis is not run and the reason is logged.
+- **Immutability**: `fa_analyses` and `fa_forecasts` refuse updates and deletes (triggers); every analysis, forecast, schedule change, KPI change, commentary edit, alert and AI call is audited.
+- **Spreadsheet injection**: workbook text goes through the shared safe-text writer (tested with a formula in commentary).
+- Email alerts contain only observation titles and texts (figures), sent to the organisation's administrators.

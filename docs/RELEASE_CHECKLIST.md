@@ -71,7 +71,7 @@ provider). Before relying on the statements:
 
 ## Release 3: Financial Analyst (1.2.0-rc.1)
 
-- [ ] Migrations 0011–0012 applied; `sync-reference-data` run; administrators sign in again (new permissions)
+- [ ] Migrations 0011–0013 applied; `sync-reference-data` run; administrators sign in again (new permissions)
 - [ ] Settings: key saved, **Test connection** passes with the chosen model
 - [ ] Each quick action run on real data; figures compared with your own workings; check issues reviewed
 - [ ] Three-statement model: balance sheet balances, cash links; an assumption edited and re-run
@@ -81,3 +81,17 @@ provider). Before relying on the statements:
 - [ ] Data-protection review before sending real financial data to Anthropic
 - [ ] Monthly token limit set (`ai.monthly_token_limit`) if cost control is needed
 - [ ] Instructions page: an administrator edits a skill, checks, saves with a note; a member can read but not edit; reset works
+
+## Release 2.1: Claude financial analyst (1.2.0-rc.1)
+
+Built and tested here with synthetic data and a scripted stand-in for Claude. Before relying on it:
+
+| # | Item | Status |
+|---|---|---|
+| R2.1-1 | Migrations through 0013 on your database (`alembic upgrade head`), then `python -m app.cli sync-reference-data` | ⏳ Needs your database |
+| R2.1-2 | Run an analysis on your data; review the observations and adjust the thresholds in Settings (liquidity, capital, PAR, NPL are illustrative) | ⏳ Needs your team |
+| R2.1-3 | Review the indicator definitions against your policies and current SASRA requirements | ⏳ Needs your team |
+| R2.1-4 | Try the analyst conversation, commentary and forecast explanation with your Claude key (`AI_ENABLED=true`); check usage and the token limit | ⏳ Needs your key |
+| R2.1-5 | Prepare a forecast; review every derived assumption and its basis; compare a projection with your own plan | ⏳ Needs your team |
+| R2.1-6 | Run the scheduler (`run-scheduler`, `run-worker` or the Compose `scheduler` service) and switch on a weekly schedule | ⏳ Needs your server |
+| R2.1-7 | Email alerts: configure SMTP, switch on `email_alerts`, confirm administrators receive a test alert | ⏳ Optional |

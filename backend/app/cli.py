@@ -14,8 +14,12 @@
       Execute queued operation runs (used when JOB_MODE=worker). Also ticks the scheduler once a minute.
 
   python -m app.cli run-scheduler [--once]
-      Start scheduled work that is due (Financial Analyst schedules). With JOB_MODE=worker the runs wait for
-      run-worker; otherwise this process executes them.
+      Queue scheduled work that is due (scheduled financial analyses, analysis of newly imported data).
+      With JOB_MODE=worker the runs wait for run-worker; otherwise this process executes them.
+
+  python -m app.cli run-financial-analysis --organisation CODE [--email USER_EMAIL]
+      Run the financial analyst's monitoring analysis for one organisation now (deterministic; adds AI
+      commentary when AI is available and switched on).
 
   python -m app.cli seed-sample
       Create a clearly labelled SAMPLE organisation with one synthetic user per role.
@@ -176,6 +180,19 @@ def cmd_scheduler(args) -> None:
     print(f"Queued {n} run(s).")
 
 
+def cmd_financial_analysis(args) -> None:
+    from app.agents.financial_reporting.analyst.services.monitoring import run_for_organisation_code
+
+    with SessionLocal() as db:
+        try:
+            out = run_for_organisation_code(db, args.organisation, args.email)
+        except Exception as exc:  # noqa: BLE001 - report plainly
+            sys.exit(f"FAILED: {getattr(exc, 'message', None) or exc}")
+    print(out["message"])
+    for line in out.get("lines", []):
+        print("  " + line)
+
+
 def cmd_check_storage(_args) -> None:
     """Write, read and delete a probe file in the configured storage."""
     import uuid as _uuid
@@ -265,6 +282,10 @@ def main(argv=None) -> None:
     sc.add_argument("--once", action="store_true", help="one tick, then exit (for cron)")
     sc.add_argument("--interval", type=float, default=60.0, help="seconds between ticks")
     sc.set_defaults(fn=cmd_scheduler)
+    fa = sub.add_parser("run-financial-analysis")
+    fa.add_argument("--organisation", required=True, help="organisation code")
+    fa.add_argument("--email", help="run as this member (default: the person who set up monitoring)")
+    fa.set_defaults(fn=cmd_financial_analysis)
     sub.add_parser("check-storage").set_defaults(fn=cmd_check_storage)
     e = sub.add_parser("send-test-email")
     e.add_argument("--to", required=True)

@@ -81,3 +81,4 @@ def test_images_run_as_non_root_and_trust_configurable_proxies():
         if name != "db":                                        # PostgreSQL needs its default capabilities
             assert svc["cap_drop"] == ["ALL"], name
     assert "ports" not in services["backend"]                  # the API is reached only through the web container
+    assert "ports" not in services["scheduler"] and services["scheduler"]["command"][-1] == "run-scheduler"

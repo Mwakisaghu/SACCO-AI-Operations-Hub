@@ -1,12 +1,7 @@
 """Financial Analyst agent (independent, Claude-powered): settings, uploads, schedules, runs.
 
-1. Removes the earlier, unreleased financial analyst that lived inside Financial Reporting (revision 0011 of that
-   version: fa_* tables, their immutability triggers, its settings overrides and queued monitoring jobs), if
-   present. On a new database there is nothing to remove.
-2. Creates the analyst_* tables. Finished runs are immutable (trigger).
-3. Enables the new agent for existing organisations (an administrator can disable it under Administration).
-
-Financial Reporting and Bank Reconciliation tables are not changed.
+Creates the analyst_* tables and enables the independent agent for existing organisations. The embedded analyst
+in Financial Reporting and Bank Reconciliation tables are not changed.
 
 Revision ID: 0012
 Revises: 0011
@@ -25,23 +20,8 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
-OLD_TABLES = ("fa_observations", "fa_commentary", "fa_settings", "fa_forecasts", "fa_analyses", "fa_schedules")
-
-
 def upgrade() -> None:
-    # 1. The earlier analyst (only on databases that applied its revision 0011).
-    for table in OLD_TABLES:  # dropping a table drops its triggers
-        op.execute(f"DROP TABLE IF EXISTS {table} CASCADE")
-    for table in ("fa_analyses", "fa_forecasts"):
-        op.execute(f"DROP FUNCTION IF EXISTS {table}_immutable()")
-    op.execute("DELETE FROM system_settings WHERE key LIKE 'financial\\_reporting.analyst.%'")
-    op.execute("DELETE FROM permissions WHERE code LIKE 'financial\\_reporting.analyst.%'")
-    op.execute("UPDATE operation_runs SET status = 'failed', finished_at = now(), "
-               "error = 'The earlier financial analyst was removed; use the Financial Analyst agent.' "
-               "WHERE agent_code = 'financial_reporting' AND run_type = 'fa_monitoring' "
-               "AND status IN ('queued', 'running')")
-
-    # 2. New tables.
+    # Create the independent agent's tables.
     op.create_table('analyst_schedules',
     sa.Column('name', sa.String(length=150), nullable=False),
     sa.Column('request', sa.Text(), nullable=False),

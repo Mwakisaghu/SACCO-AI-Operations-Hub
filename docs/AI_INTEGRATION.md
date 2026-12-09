@@ -84,6 +84,9 @@ details into notes.
 | Bank Reconciliation | `management_commentary`: formal commentary for management or the board, with risks and actions | A reconciliation | Available (v0.7) |
 | Bank Reconciliation | `analyse_long_outstanding`: each long-outstanding or prior-period item assessed, with a likely cause (hypothesis) and a recommended action | A reconciliation | Available (v0.7) |
 | Bank Reconciliation | `ask_reconciliation`: questions about a reconciliation, in conversations (up to 5 earlier turns sent) | A reconciliation | Available (v0.7) |
+| Financial Reporting (analyst) | `analyst_chat`: management questions answered with ten read-only tools (statements, indicators, comparisons, budget, cash flow, schedules, trend, observations, forecasts, scenarios) | The organisation | Available (v1.2) |
+| Financial Reporting (analyst) | `analysis_commentary`: section-by-section management commentary on a monitoring analysis | An analysis | Available (v1.2) |
+| Financial Reporting (analyst) | `forecast_commentary`: what drives the scenarios, assumptions to validate | A forecast | Available (v1.2) |
 | Loan Repayment Reconciliation | Explain a check-off variance | A variance | With that agent |
 
 ### Reconciliation context (v0.7)
@@ -152,3 +155,13 @@ calls, skills (SHA-256), model and tokens are stored on each run. Each run also 
 
 Key handling differs from other agents (D-115): an administrator may store an organisation key (encrypted with a
 key derived from `SECRET_KEY`); otherwise `ANTHROPIC_API_KEY` is used when `AI_ENABLED=true`.
+
+## 8. Tool calling (v1.2, D-111)
+
+An `AITask` may declare `tools=(AITool(name, description, input_model, run), ...)` and `max_tool_calls`. The service:
+1. sends the context, the tools and an answer tool (the task's output model) to the provider's `converse()`;
+2. validates each tool call's input, runs `run(session, organisation_id, subject_id, args)` in a READ ONLY transaction and returns the result (or an error) to the model;
+3. forces the answer tool once `min(max_tool_calls, AI_MAX_TOOL_CALLS)` calls have been made;
+4. scrubs references and checks amounts against the context **and** every tool result; stores the full exchange in `ai_analyses.context["tool_calls"]`; sums tokens; audits the tool names.
+
+A tool returns `ToolResult(data, ids)`: `ids` are the references the answer may cite because the result contained them. Providers without `converse()` fail tool tasks cleanly; tasks without tools are unchanged.

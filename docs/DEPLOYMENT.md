@@ -19,7 +19,8 @@ Run these from the folder that holds `docker-compose.yml`:
 cp .env.example .env
 python3 -c "import secrets; print(secrets.token_urlsafe(48))"      # paste as SECRET_KEY
 # Edit .env: POSTGRES_PASSWORD, SECRET_KEY, FRONTEND_URL, CORS_ORIGINS, SMTP_* (section 3)
-docker compose up -d --build --wait
+docker compose up -d --build --wait db backend frontend
+docker compose up -d --no-deps maintenance scheduler
 docker compose exec backend python -m app.cli check-database
 docker compose exec backend python -m app.cli check-storage
 docker compose exec backend python -m app.cli send-test-email --to you@yoursacco.co.ke
@@ -30,6 +31,9 @@ docker compose exec backend python -m app.cli bootstrap \
 ```
 
 Services:
+
+The maintenance and scheduler processes have no HTTP healthcheck, so start them separately from
+the services checked with `--wait`.
 
 | Service | Purpose |
 |---|---|
@@ -53,7 +57,8 @@ is not published outside the Compose network.
 ```bash
 docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > backups/pre-upgrade_$(date +%F).dump
 git pull                     # or unpack the new release
-docker compose up -d --build --wait
+docker compose up -d --build --wait db backend frontend
+docker compose up -d --no-deps maintenance scheduler
 curl -fsS http://localhost:8080/health/ready
 ```
 Migrations run automatically when the backend starts. They are additive. To go back, restore the
@@ -181,6 +186,13 @@ nothing in the restored database refers to them.
   Workers claim runs with `SELECT … FOR UPDATE SKIP LOCKED`, so any number can run. A run without a
   heartbeat for `JOB_STALE_MINUTES` is marked failed and can be started again.
 
+### Scheduled financial analysis (v1.2)
+
+The financial analyst's schedules and "analyse new data" need the scheduler:
+- Compose: the `scheduler` service (`python -m app.cli run-scheduler`) is included.
+- Without Compose: run `python -m app.cli run-scheduler` as a service, or `run-scheduler --once` every few minutes from cron / Task Scheduler.
+- With `JOB_MODE=worker`, `run-worker` also ticks the scheduler (disable with `--no-scheduler`).
+
 ## 8. Operations
 
 - **Health:** liveness `GET /health/live`; readiness `GET /health/ready` (database, migration,
@@ -215,7 +227,7 @@ nothing in the restored database refers to them.
 
 ## 10. Financial Analyst (Release 3)
 
-- Migrations 0011 and 0012 run with the others (the container entrypoint runs them; then `sync-reference-data`).
+- Migrations 0011–0013 run with the others (the container entrypoint runs them; then `sync-reference-data`).
 - Schedules need the scheduler: the `scheduler` service in `docker-compose.yml` (`python -m app.cli run-scheduler`),
   or `run-worker` when `JOB_MODE=worker` (it also ticks), or `python -m app.cli run-scheduler --once` from cron every
   minute. Without one, manual analyses still work and schedules wait.

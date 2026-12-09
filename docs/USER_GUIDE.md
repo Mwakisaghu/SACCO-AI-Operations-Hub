@@ -142,7 +142,7 @@ section shows whether it is AI-generated or written by a person; that label is p
 On *Reports and exports*, generate the Excel pack or a PDF. A run with high-severity exceptions prints as PRELIMINARY.
 Nothing is posted to Business Central.
 
-# Financial Analyst (Release 3)
+## Financial Analyst agent (Release 3)
 
 The Financial Analyst answers financial questions with Claude, using your imported accounting data.
 
@@ -183,3 +183,14 @@ it. **Compare with built-in** shows what you changed; **History** lets you view 
 **Reset to built-in** returns to the shipped file. **Try selection** shows which skills a request would load before
 you run it. **New skill** adds your own procedure (give it keywords so requests can select it). A change that would
 stop analyses from working cannot be saved.
+## Financial analyst in Financial Reporting
+
+The financial analyst works on the reporting runs you already generate. Nothing it shows is estimated by AI.
+
+1. **Financial Intelligence** (Financial Reporting menu): choose **Analyse now**. The latest data is analysed; the page shows the key figures, trends, budget performance, indicators, risks, positive developments and the forecast. Monitoring shows the last successful analysis, the period covered and whether new data has arrived.
+2. **Monitoring**: every analysis is kept. A check that finds no new data says so and changes nothing. Open observations show how many analyses they have appeared in and whether they worsened or improved; resolved ones say in which analysis they cleared. Under **Schedule**, switch on daily, weekly or monthly analysis (the server must run the scheduler). Under **Indicator definitions**, see or change how each ratio is calculated.
+3. **Forecasts & Scenarios**: prepare a forecast from the latest run. Assumptions are derived from your figures and each says how. Change any value (for all scenarios or one) and save: a new version is kept beside the old one. **Three statements** shows the actual period beside each projected period; **Integrity checks** confirms each period balances. **Monitor this forecast** makes monitoring warn about projected cash shortfalls.
+4. **Financial Analyst**: ask questions such as "What happens if loan repayments decline by 10%?". Answers separate facts from interpretation, cite the figures used, and offer buttons (for example to generate a report). "Data the analyst used" lists the tools it called.
+5. **Analysis pages** (from Monitoring or the dashboard): budget detail, commentary (write your own or draft with AI, then edit; the origin is shown in reports) and **Management reports**: performance, budget, cash flow, liquidity, forecast, scenario, executive summary, board pack, risk, the analysis workbook and the three-statement model.
+
+Thresholds (for example the liquidity minimum) and the switches for automatic analysis, AI commentary and email alerts are in **Settings** (`financial_reporting.analyst.*`). Regulatory thresholds and indicators are illustrative: check them against current SASRA requirements.

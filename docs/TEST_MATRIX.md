@@ -98,3 +98,25 @@ engine.
 
 Outside automated tests: a live run with a real Anthropic key (release checklist).
 | Instructions and skills editable in the app (validation, versions, restore, reset, new skill, isolation, fallback) | `test_analyst_instructions.py` (11 tests), frontend `instructions` tests (5) |
+
+## Release 2.1: Financial Reporting analyst (v1.2.0-rc.1)
+
+| Requirement | Tests |
+|---|---|
+| Financial performance analysis, key figures, observations with evidence | `test_fa_domain.py::test_observations_rest_on_evidence`, `test_fa_api.py::test_monitoring_tracks_observations_and_never_invents_movements` |
+| Financial ratios (hand-calculated) and configurable definitions | `test_fa_domain.py::test_indicators_match_hand_calculation`, `::test_indicator_definitions_are_validated`, `test_fa_api.py::test_indicator_definitions_are_configurable` |
+| Three-statement integration (surplus to equity, depreciation added back, capex in investing, closing cash agrees) | `test_fa_domain.py::test_one_month_projection_matches_hand_calculation`, `::test_statements_stay_integrated_over_many_periods` |
+| Cash flow analysis and forecasting; projected shortfall | `::test_projected_cash_can_go_negative_and_is_reported`, `test_fa_api.py::test_forecasts_are_saved_versioned_and_immutable` |
+| Budget comparisons, year to date, year-end projection | `test_fa_domain.py::test_budget_analysis_and_full_year`, `::test_budget_basis_uses_budget_run_rate` |
+| Scenario modelling; assumptions explicitly recorded | `::test_scenarios_change_outcomes_in_the_expected_direction`, `::test_derived_assumptions_state_their_basis` |
+| Actuals and projections distinguished | `::test_actuals_and_projections_are_kept_apart`, `test_fa_api.py::test_reports_are_complete_traceable_and_reproducible` (model workbook) |
+| Automated monitoring, schedules on the job runner, new data | `test_fa_api.py::test_scheduled_monitoring_uses_the_job_runner`, `::test_new_data_is_analysed_automatically_once_reporting_is_set_up`, `::test_automatic_analysis_can_be_switched_off`, `test_fa_domain.py::test_next_run_times` |
+| Repeated analysis without new data creates no false movements | `test_fa_api.py::test_monitoring_tracks_observations_and_never_invents_movements`, `::test_cli_runs_an_analysis` |
+| Historical analysis preserved (immutable) | same, and `::test_forecasts_are_saved_versioned_and_immutable` |
+| Missing information identified | `test_fa_domain.py::test_indicators_report_missing_data_instead_of_guessing`, `::test_forecast_needs_balanced_base_and_valid_assumptions`, `test_fa_api.py::test_missing_data_is_reported_not_invented` |
+| Claude tool integration; references and amounts checked | `test_fa_ai.py::test_analyst_fetches_figures_through_tools_and_answers_are_checked`, `::test_tool_limit_forces_an_answer_and_tool_errors_are_returned` |
+| Claude cannot invent or alter calculated figures | `test_fa_ai.py::test_ai_cannot_change_figures_or_save_anything` (read-only tool write refused), `::test_commentary_is_drafted_after_an_analysis_and_labelled` |
+| AI unavailable | `test_fa_ai.py::test_application_works_without_ai` |
+| Report generation; reproducible from source data | `test_fa_api.py::test_reports_are_complete_traceable_and_reproducible` |
+| Organisation separation | `test_fa_api.py::test_organisations_are_isolated` |
+| Regression: Bank Reconciliation and Financial Reporting | the full suite (400 tests) |

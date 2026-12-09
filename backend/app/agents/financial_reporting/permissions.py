@@ -17,6 +17,9 @@ class P:
     COMMENTARY_EDIT = "financial_reporting.commentary.edit"
     REPORT_VIEW = "financial_reporting.report.view"
     REPORT_GENERATE = "financial_reporting.report.generate"
+    ANALYST_VIEW = "financial_reporting.analyst.view"
+    ANALYST_RUN = "financial_reporting.analyst.run"
+    ANALYST_MANAGE = "financial_reporting.analyst.manage"
 
 
 DESCRIPTIONS = {
@@ -30,6 +33,11 @@ DESCRIPTIONS = {
     P.COMMENTARY_EDIT: "Write and edit management commentary",
     P.REPORT_VIEW: "View and download financial reports",
     P.REPORT_GENERATE: "Generate Excel and PDF financial reports",
+    P.ANALYST_VIEW: "Open the financial intelligence dashboard, analyses, observations, forecasts and analyst "
+                    "conversations",
+    P.ANALYST_RUN: "Run financial analyses, create forecasts and scenarios, write analysis commentary and generate "
+                   "management reports",
+    P.ANALYST_MANAGE: "Set the monitoring schedule, alert options and indicator definitions",
 }
 
 ROLE_GRANTS: dict[RoleCode, frozenset[str]] = {role: frozenset(DESCRIPTIONS) for role in RoleCode}

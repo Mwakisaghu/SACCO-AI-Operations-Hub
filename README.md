@@ -99,6 +99,7 @@ See [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-the-agent-contract). In sh
 
 - [docs/USER_GUIDE.md](docs/USER_GUIDE.md): the monthly reconciliation and financial reporting, step by step, for finance staff
 - [docs/agents/FINANCIAL_REPORTING.md](docs/agents/FINANCIAL_REPORTING.md): Financial Reporting agent: imports, mapping, template, calculation methods, checks, AI, reports, API
+- [docs/agents/FINANCIAL_ANALYST.md](docs/agents/FINANCIAL_ANALYST.md): Claude financial analyst (FP&A): monitoring, indicators, budget analysis, three-statement forecasts, scenarios, AI tools, reports, API, scheduling
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): administrator guide: installation, configuration, S3, email, retention, backup and restore, operations
 - [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md): what is done and what still needs your data before 1.0.0
 - [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md): Phase 8 security review and residual risks
