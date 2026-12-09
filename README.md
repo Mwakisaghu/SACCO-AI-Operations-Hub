@@ -4,11 +4,12 @@ A SaaS or self-hosted platform that replaces repetitive Excel-based SACCO proces
 
 **Agents:**
 - **Bank Reconciliation** matches bank statements to the cashbook, investigates exceptions and produces the reconciliation statement and schedules.
+- **Financial Analyst** (new in 1.2.0-rc.1): ask in plain language for performance analysis, budget variances, cash flow forecasts, three-statement models, SACCO health indicators, risk analysis or a board pack. Claude does the analysis from your imported data; results are checked, kept in a history, exportable to Excel and PDF, and can be scheduled. See [docs/agents/FINANCIAL_ANALYST.md](docs/agents/FINANCIAL_ANALYST.md).
 - **Financial Reporting** (new in 1.1.0-rc.1) prepares the statements of financial position, comprehensive income, cash flows and changes in equity, the trial balance, supporting schedules, variance analysis and SACCO indicators from Business Central (or other) exports, with validation exceptions, Excel and PDF packs and editable AI commentary. See [docs/agents/FINANCIAL_REPORTING.md](docs/agents/FINANCIAL_REPORTING.md).
 
 In every agent a deterministic Decimal engine computes every figure; Claude explains but is **never the source of truth for any figure**.
 
-> **Status: v1.1.0-rc.1.** Release 2 adds the Financial Reporting agent (complete and tested with synthetic data; not yet tested with a real Business Central export). Release 1 (Bank Reconciliation) remains a candidate until its release checklist is done. Bank Reconciliation Phases 1–8 are complete:
+> **Status: v1.2.0-rc.1.** Release 3 adds the Financial Analyst agent (tested with a scripted stand-in for Claude; not yet run with a live key). Release 2 added the Financial Reporting agent (complete and tested with synthetic data; not yet tested with a real Business Central export). Release 1 (Bank Reconciliation) remains a candidate until its release checklist is done. Bank Reconciliation Phases 1–8 are complete:
 > - imports: Excel, CSV, TXT, PDF with OCR, MT940, camt.053, OFX and XML
 > - NCBA, KCB, Co-op and Equity profiles, all **unverified**
 > - the deterministic matching engine and the Exception Centre

@@ -235,3 +235,23 @@ are now mounted at `/agents/<its slug>` (they all used `agents/:slug` before, wh
 the Financial Reporting pages load on first use.
 
 Details: [agents/FINANCIAL_REPORTING.md](agents/FINANCIAL_REPORTING.md).
+
+## 12. Financial Analyst agent (Release 3)
+
+An independent agent (`app/agents/financial_analyst`, D-113) in which Claude performs the analysis. It shares the
+platform (jobs, scheduler, AI provider, deliverables, storage, audit, settings) and imports no other agent's code.
+
+| Module | Responsibility |
+|---|---|
+| `content.py` | Loads `backend/financial-analyst/instructions/FINANCIAL_ANALYST.md` and `skills/*/SKILL.md`; selects skills; builds the system prompt |
+| `data_provider.py` | Financial Data Provider: fixed, organisation-scoped SQL over Financial Reporting's accepted tables and `analyst_uploads`, in a READ ONLY transaction; period rules; facts; data fingerprint; tool functions |
+| `runner.py` | Claude tool conversation (read-only tools, `submit_analysis`), tool-call cap, revision round |
+| `schema.py` | Pydantic schema of the result and the output contract |
+| `checks.py` | Integrity checks (D-116) |
+| `connection.py` | Encrypted organisation key, model, availability, connection test, usage (D-115) |
+| `service.py` | Runs: create, execute (job handler with real stages), history, compare, re-run |
+| `schedules.py` | Schedules and the scheduler hook (D-117) |
+| `uploads.py`, `reports.py`, `api.py` | Uploads, Excel/PDF, HTTP API |
+
+Platform additions: `converse()` tool conversations in the provider (D-111) and the scheduler (D-112). Data flow and
+stages are described in docs/agents/FINANCIAL_ANALYST.md.

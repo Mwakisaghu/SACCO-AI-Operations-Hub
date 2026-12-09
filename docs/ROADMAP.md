@@ -29,7 +29,13 @@ Goal: **replace repetitive Excel-based SACCO processes with specialised agents t
 | Web app | Dashboard, data imports, account mapping, runs and workspace, validation centre, reports, template | ✅ Done |
 | Acceptance | A real Business Central export, SASRA definitions checked by your team, user acceptance | ⏳ Needs your data |
 
-## Release 3+ — further agents (each reuses the platform)
+## Release 3 — Financial Analyst agent (v1.2.0-rc.1)
+Claude-powered analysis, budget vs actual, cash flow forecasting, three-statement models, SACCO health, risks and
+board packs; schedules; history and compare; Excel and PDF. See docs/agents/FINANCIAL_ANALYST.md. Next: acceptance
+with a live key; possible additions: email delivery of scheduled results, more skills (loan product profitability,
+dividend capacity), organisation-editable skills in the app.
+
+## Release 4+ — further agents (each reuses the platform)
 
 | Agent | Reuses | New work |
 |---|---|---|

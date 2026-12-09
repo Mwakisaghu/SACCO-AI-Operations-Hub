@@ -65,3 +65,19 @@ tests (`tests/test_security.py` and the rest of the suite), and a production-mod
 - Runs and generated reports cannot be changed or deleted (database triggers); every import, mapping change, template
   version, run, review note and commentary edit is in the audit trail.
 - No new dependencies; no new environment variables or secrets.
+
+## Addendum: Financial Analyst agent (v1.2.0-rc.1)
+
+| Area | Control |
+|---|---|
+| API key | Organisation key encrypted at rest (Fernet, key derived from `SECRET_KEY`); write-only endpoint; responses carry only source and last four characters; never logged or audited; validation errors do not echo input; administrators only |
+| Data access | No SQL from the model; fixed parameterised queries filtered by organisation inside `SET TRANSACTION READ ONLY` (a write is refused, tested); tool results capped in size |
+| Personal data | Loan portfolio aggregated (no loan or member numbers); uploads warned against member personal data; facts stored on the run for audit (same retention as other records) |
+| Integrity | Finished runs immutable (trigger); checks on every result; reports labelled AI and marked REVIEW unless all checks pass; downloads checksum-verified |
+| Uploads | Platform file detection (bytes decide the format), macro workbooks refused, size limit, formulas not evaluated, values neutralised in exports |
+| Cost and availability | Organisation AI switch and monthly token limit apply; tool-call and output-token caps; schedules skip unchanged data by default; retries bounded (two) |
+| Isolation | Every query and endpoint scoped to the organisation (tested) |
+
+Residual: Claude's judgement is not independently recalculated (only mechanically checked); review before use.
+Rotating `SECRET_KEY` makes the stored key unreadable by design (re-enter it).
+| Instructions editing | Administrators only; every save validated and test-loaded; append-only versions with notes, authors and SHA-256; audit entries; per-organisation; shipped files never written; unusable edits fall back to built-in |

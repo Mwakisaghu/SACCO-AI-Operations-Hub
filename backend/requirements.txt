@@ -11,6 +11,7 @@ email-validator==2.4.0
 python-multipart==0.0.32
 bcrypt==5.1.0
 PyJWT==2.15.0
+cryptography==50.0.1          # encrypts an organisation's Anthropic key at rest (Financial Analyst)
 structlog==26.1.0
 # Import framework (Phase 2) and later phases
 pandas==3.0.5

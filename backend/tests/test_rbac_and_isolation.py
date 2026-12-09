@@ -9,10 +9,12 @@ ACCOUNT = {"bank_name": "NCBA Bank", "bank_code": "NCBA", "account_name": "Ops",
 
 
 def test_two_roles_members_hold_every_operational_permission():
-    # D-057: no role restricts operational work; administrators add organisation management only.
+    # D-057: no role restricts operational work; administrators add organisation management only. The Financial
+    # Analyst's Anthropic connection (an organisation credential that incurs cost) is administration (D-115).
     descriptions, grants = full_catalogue()
     assert set(grants) == {RoleCode.MEMBER, RoleCode.ADMINISTRATOR}
-    admin_only = {Perm.ORG_MANAGE, Perm.USER_MANAGE, Perm.AGENT_MANAGE, Perm.SETTINGS_MANAGE}
+    admin_only = {Perm.ORG_MANAGE, Perm.USER_MANAGE, Perm.AGENT_MANAGE, Perm.SETTINGS_MANAGE, "financial_analyst.configure",
+                  "financial_analyst.instructions.manage"}
     assert grants[RoleCode.MEMBER] == set(descriptions) - admin_only
     assert grants[RoleCode.ADMINISTRATOR] == set(descriptions)
 

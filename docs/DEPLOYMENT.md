@@ -212,3 +212,15 @@ nothing in the restored database refers to them.
 | `python -m app.cli bootstrap …` | Create the first administrator and organisation |
 | `python -m app.cli sync-reference-data` | Refresh roles, permissions and default settings |
 | `python -m app.cli run-worker [--once]` | Process queued matching runs |
+
+## 10. Financial Analyst (Release 3)
+
+- Migrations 0011 and 0012 run with the others (the container entrypoint runs them; then `sync-reference-data`).
+- Schedules need the scheduler: the `scheduler` service in `docker-compose.yml` (`python -m app.cli run-scheduler`),
+  or `run-worker` when `JOB_MODE=worker` (it also ticks), or `python -m app.cli run-scheduler --once` from cron every
+  minute. Without one, manual analyses still work and schedules wait.
+- An Anthropic key: either an administrator stores one in the app (encrypted with `SECRET_KEY`; keep `SECRET_KEY`
+  stable and backed up) or set `AI_ENABLED=true` and `ANTHROPIC_API_KEY` on the server.
+- Optional: `FINANCIAL_ANALYST_MODELS`, `FINANCIAL_ANALYST_TIMEOUT_SECONDS`, `FINANCIAL_ANALYST_MAX_OUTPUT_TOKENS`,
+  `FINANCIAL_ANALYST_MAX_TOOL_CALLS`, `FINANCIAL_ANALYST_CONTENT_DIR` (see `.env.example`).
+- Outbound HTTPS to `api.anthropic.com` must be allowed from the backend and scheduler containers.

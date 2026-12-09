@@ -68,3 +68,16 @@ provider). Before relying on the statements:
 | R2-5 | Import a G/L entries export and confirm it gives the same statements as the trial balance | ⏳ Needs your export |
 | R2-6 | Run the AI tasks with your Claude key and review the commentary | ⏳ Needs your key |
 | R2-7 | Migration 0010 on your Neon database (`alembic upgrade head`) | ⏳ Needs your database |
+
+## Release 3: Financial Analyst (1.2.0-rc.1)
+
+- [ ] Migrations 0011–0012 applied; `sync-reference-data` run; administrators sign in again (new permissions)
+- [ ] Settings: key saved, **Test connection** passes with the chosen model
+- [ ] Each quick action run on real data; figures compared with your own workings; check issues reviewed
+- [ ] Three-statement model: balance sheet balances, cash links; an assumption edited and re-run
+- [ ] Excel and PDF opened and reviewed
+- [ ] One schedule created; the scheduler service running; a run observed; a second tick with unchanged data skipped
+- [ ] SASRA thresholds in `backend/financial-analyst/instructions/FINANCIAL_ANALYST.md` checked against current rules
+- [ ] Data-protection review before sending real financial data to Anthropic
+- [ ] Monthly token limit set (`ai.monthly_token_limit`) if cost control is needed
+- [ ] Instructions page: an administrator edits a skill, checks, saves with a note; a member can read but not edit; reset works

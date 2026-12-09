@@ -129,10 +129,18 @@ def recover_stale(db: Session) -> int:
     return len(rows)
 
 
-def worker_loop(poll_seconds: float = 2.0, once: bool = False) -> int:
-    """Claim queued runs one at a time (FOR UPDATE SKIP LOCKED) and execute them."""
+def worker_loop(poll_seconds: float = 2.0, once: bool = False, scheduler: bool = False,
+                tick_seconds: float = 60.0) -> int:
+    """Claim queued runs one at a time (FOR UPDATE SKIP LOCKED) and execute them. With `scheduler`, also
+    call the platform scheduler's tick every `tick_seconds` (D-112), so one worker process is enough."""
     done = 0
+    last_tick = 0.0
     while True:
+        if scheduler and time.monotonic() - last_tick >= tick_seconds:
+            from app.platform.scheduler import tick
+
+            tick()
+            last_tick = time.monotonic()
         with SessionLocal() as db:
             recover_stale(db)
             row = db.execute(select(OperationRun.id).where(OperationRun.status == "queued")

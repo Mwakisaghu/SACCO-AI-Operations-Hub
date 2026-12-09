@@ -64,6 +64,27 @@ services:
       backend:
         condition: service_healthy
 
+  # Scheduler: starts due Financial Analyst schedules once a minute and runs them (JOB_MODE=background or
+  # inline). With JOB_MODE=worker, run `run-worker` instead (it also ticks the scheduler).
+  scheduler:
+    image: sacco-hub-backend:${APP_VERSION:-latest}
+    restart: unless-stopped
+    <<: *hardening
+    cap_drop: [ALL]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sacco}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-sacco_recon}
+      STORAGE_PATH: /data/storage
+      RUN_MIGRATIONS: "false"
+    command: ["python", "-m", "app.cli", "run-scheduler"]
+    healthcheck:
+      disable: true
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      backend:
+        condition: service_healthy
+
   frontend:
     build:
       context: ./frontend
